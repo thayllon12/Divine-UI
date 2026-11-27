@@ -924,20 +924,29 @@ local THEMES = {
 		Highlight = WHITE, GradA = Color3.fromRGB(255, 255, 255), GradB = Color3.fromRGB(40, 40, 48),
 	},
 	["Vermelho"] = {
-		Panel = Color3.fromRGB(28, 12, 14), PanelT = 0.1,
-		Surface = Color3.fromRGB(48, 18, 22), SurfaceT = 0.15,
-		Ink = Color3.fromRGB(255, 240, 240), Muted = Color3.fromRGB(180, 130, 135),
-		Accent = Color3.fromRGB(220, 50, 60), AccentLight = Color3.fromRGB(255, 90, 100),
-		Track = Color3.fromRGB(70, 28, 32), Edge = Color3.fromRGB(100, 40, 48),
-		Highlight = WHITE, GradA = Color3.fromRGB(255, 60, 70), GradB = Color3.fromRGB(140, 20, 30),
+		Panel = Color3.fromRGB(42, 10, 14), PanelT = 0.08,
+		Surface = Color3.fromRGB(62, 16, 22), SurfaceT = 0.12,
+		Ink = Color3.fromRGB(255, 235, 235), Muted = Color3.fromRGB(200, 120, 125),
+		Accent = Color3.fromRGB(230, 45, 55), AccentLight = Color3.fromRGB(255, 95, 105),
+		Track = Color3.fromRGB(80, 22, 28), Edge = Color3.fromRGB(120, 35, 45),
+		Highlight = WHITE, GradA = Color3.fromRGB(255, 50, 65), GradB = Color3.fromRGB(160, 15, 25),
+	},
+	["Verde (Clássico)"] = {
+		Panel = Color3.fromRGB(12, 28, 18), PanelT = 0.08,
+		Surface = Color3.fromRGB(18, 42, 28), SurfaceT = 0.12,
+		Ink = Color3.fromRGB(235, 255, 240), Muted = Color3.fromRGB(120, 180, 140),
+		Accent = Color3.fromRGB(40, 180, 90), AccentLight = Color3.fromRGB(70, 220, 120),
+		Track = Color3.fromRGB(28, 60, 40), Edge = Color3.fromRGB(40, 90, 55),
+		Highlight = WHITE, GradA = Color3.fromRGB(50, 200, 100), GradB = Color3.fromRGB(20, 120, 55),
 	},
 }
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "3.4.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "3.5.0",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
+	_firstOpen = true,
 }
 
 local Theme
@@ -1570,33 +1579,33 @@ function DivLib:Dialog(config)
 
 	local box = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(330, 0), AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 0.05, ZIndex = 201, Parent = overlay,
+		Size = UDim2.fromOffset(340, 0), AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 0.04, ZIndex = 201, Parent = overlay,
 	})
 	paint(box, "BackgroundColor3", "Panel")
-	addCorner(box, 22)
-	addGloss(box, 22, 201)
-	addRim(box, 22, 205, false)
+	addCorner(box, 20)
+	addGloss(box, 20, 201)
+	addRim(box, 20, 205, false)
 	local pop = new("UIScale", { Scale = 0.88, Parent = box })
 
 	local function close()
 		tw(overlay, FAST, { BackgroundTransparency = 1 })
-		tw(pop, FAST, { Scale = 0.92 })
-		task.delay(FAST.Time, function() overlay:Destroy() end)
+		tw(pop, FAST, { Scale = 0.9 })
+		task.delay(FAST.Time, function() if overlay.Parent then overlay:Destroy() end end)
 	end
 
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 16),
-		PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), Parent = box,
+		PaddingTop = UDim.new(0, 18), PaddingBottom = UDim.new(0, 18),
+		PaddingLeft = UDim.new(0, 18), PaddingRight = UDim.new(0, 18), Parent = box,
 	})
 	local list = new("Frame", {
 		Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1, ZIndex = 202, Parent = box,
 	})
-	new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	new("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 
 	local title = new("TextLabel", {
-		LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1,
+		LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1,
 		Font = Enum.Font.GothamBold, TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 203, Parent = list,
 	})
@@ -1612,7 +1621,7 @@ function DivLib:Dialog(config)
 	L(body, config.Content or "")
 
 	local btnRow = new("Frame", {
-		LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1,
+		LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1,
 		ZIndex = 203, Parent = list,
 	})
 	new("UIListLayout", {
@@ -1625,7 +1634,7 @@ function DivLib:Dialog(config)
 
 	for i, btn in ipairs(config.Buttons or {}) do
 		local b = new("TextButton", {
-			LayoutOrder = i, Size = UDim2.fromOffset(104, 30), AutoButtonColor = false,
+			LayoutOrder = i, Size = UDim2.fromOffset(110, 32), AutoButtonColor = false,
 			Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = WHITE,
 			ClipsDescendants = true, ZIndex = 204, Parent = btnRow,
 		})
@@ -1710,7 +1719,9 @@ local function makeRow(tab, titleKey, descKey, rightW)
 	end)
 
 	table.insert(tab._items, { frame = row, text = titleKey })
-	addRim(row, UDim.new(0.5, 0), 5, false)
+	-- stroke simples evita o bug de rim/gradiente "dentro" da pílula
+	local edge = addStroke(row, "Edge", 1, 0.55)
+	new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
 	return row, title
 end
 
@@ -1721,22 +1732,29 @@ end
 
 function Tab:AddSearch()
 	local row = new("Frame", {
-		LayoutOrder = self:_nextOrder(), Size = UDim2.new(1, -6, 0, 34), BackgroundTransparency = 0.3, Parent = self._list,
+		LayoutOrder = self:_nextOrder(), Size = UDim2.new(1, -6, 0, 36), BackgroundTransparency = 0.25, Parent = self._list,
 	})
 	paint(row, "BackgroundColor3", "Surface")
-	addCorner(row, UDim.new(0.5, 0))
-	addStroke(row, "Highlight", 1, 0.3)
+	addCorner(row, 12)
+	local edge = addStroke(row, "Edge", 1, 0.45)
+	new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
+
+	local iconBox = new("Frame", {
+		Position = UDim2.fromOffset(10, 8), Size = UDim2.fromOffset(20, 20),
+		BackgroundTransparency = 1, ZIndex = 3, Parent = row,
+	})
+	drawIcon(iconBox, "search", 16, 4)
+
 	local tb = new("TextBox", {
-		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 0),
+		Size = UDim2.new(1, -48, 1, 0),
 		Font = Enum.Font.GothamMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
 		ClearTextOnFocus = false, Text = "", Parent = row,
 	})
 	paint(tb, "TextColor3", "Ink")
 	paint(tb, "PlaceholderColor3", "Muted")
-	new("UIPadding", { PaddingLeft = UDim.new(0, 16), Parent = tb })
-	tb.PlaceholderText = T("Buscar configurações")
-	-- NÃO usar L() em TextBox: refreshLabels sobrescrevia o texto digitado
-	table.insert(Labels, { obj = tb, key = "Buscar configurações", fmt = nil, isPlaceholder = true })
+	tb.PlaceholderText = T("Buscar...")
+	table.insert(Labels, { obj = tb, key = "Buscar...", fmt = nil, isPlaceholder = true })
 
 	local function filter()
 		local q = string.lower(tb.Text)
@@ -1799,7 +1817,8 @@ function Tab:AddParagraph(config)
 	})
 	paint(c, "TextColor3", "Muted")
 	L(c, config.Content or "")
-	addRim(box, UDim.new(0, 16), 5, false)
+	local edge = addStroke(box, "Edge", 1, 0.5)
+	new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
 	table.insert(self._items, { frame = box })
 	return box
 end
@@ -1818,20 +1837,80 @@ function Tab:AddLabel(text)
 	return label
 end
 
+function Tab:AddDivider()
+	local row = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, 12),
+		BackgroundTransparency = 1,
+		Parent = self._list,
+	})
+	local line = new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -24, 0, 1),
+		BackgroundTransparency = 0.55,
+		Parent = row,
+	})
+	paint(line, "BackgroundColor3", "Edge")
+	table.insert(self._items, { frame = row })
+	return row
+end
+
+function Tab:AddProgressBar(name, config)
+	config = config or {}
+	local minV = config.Min or 0
+	local maxV = config.Max or 100
+	local defV = config.Default or minV
+	local row = makeRow(self, config.Title or name, config.Description, 140)
+	local opt = registerOption(name, defV)
+
+	local track = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0),
+		Size = UDim2.fromOffset(110, 8), Parent = row,
+	})
+	paint(track, "BackgroundColor3", "Track")
+	addCorner(track, UDim.new(0.5, 0))
+
+	local fill = new("Frame", {
+		Size = UDim2.fromScale(0, 1), Parent = track,
+	})
+	paint(fill, "BackgroundColor3", "Accent")
+	addCorner(fill, UDim.new(0.5, 0))
+
+	local valueLabel = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5), BackgroundTransparency = 1,
+		Position = UDim2.new(1, -128, 0.5, 0), Size = UDim2.fromOffset(40, 16),
+		Font = Enum.Font.GothamBold, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Right, Parent = row,
+	})
+	paint(valueLabel, "TextColor3", "Ink")
+
+	local function render(v)
+		local p = math.clamp((v - minV) / math.max(1e-6, maxV - minV), 0, 1)
+		tw(fill, FAST, { Size = UDim2.fromScale(p, 1) })
+		valueLabel.Text = tostring(math.floor(v + 0.5)) .. (config.Suffix or "")
+	end
+	opt:OnChanged(function(v)
+		render(v)
+		if config.Callback then pcall(config.Callback, v) end
+	end)
+	render(opt.Value)
+	return opt
+end
+
 function Tab:AddButton(name, config)
 	config = config or {}
 	local row = makeRow(self, config.Title or name, config.Description, 124)
 	local iconName = config.Icon or "mouse-pointer-click"
-	-- Botão só com ícone (sem texto), como pedido
+	-- Botão quadrado com bordas levemente arredondadas + ícone de clique por padrão
 	local b = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
-		Size = UDim2.fromOffset(30, 30), AutoButtonColor = false, Text = "",
+		Size = UDim2.fromOffset(32, 28), AutoButtonColor = false, Text = "",
 		ClipsDescendants = true, Parent = row,
 	})
 	paint(b, "BackgroundColor3", "Accent")
-	addCorner(b, UDim.new(0.5, 0))
+	addCorner(b, 8)
 	addStroke(b, "Highlight", 1, 0.35)
-	addRim(b, UDim.new(0.5, 0), 5, false)
 	drawIcon(b, iconName, 16, 7)
 	juice(b, 1.08, 0.88)
 	ripple(b)
@@ -2287,7 +2366,7 @@ function Tab:AddColorPicker(name, config)
 		Size = UDim2.fromOffset(52, 26), BackgroundColor3 = opt.Value,
 		AutoButtonColor = false, Text = "", ClipsDescendants = true, Parent = row,
 	})
-	addCorner(swatch, UDim.new(0.5, 0))
+	addCorner(swatch, 8)
 	addStroke(swatch, "Highlight", 1.5, 0.1)
 	juice(swatch, 1.06, 0.9)
 	ripple(swatch)
@@ -2309,8 +2388,8 @@ function Tab:AddColorPicker(name, config)
 		local origin = overlay.AbsolutePosition
 		local bp = swatch.AbsolutePosition
 		local bs = swatch.AbsoluteSize
-		local menuW = px(214)
-		local menuH = px(184)
+		local menuW = px(220)
+		local menuH = px(210)
 		local x = bp.X - origin.X + bs.X - menuW
 		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
 		local y = bp.Y - origin.Y + bs.Y + px(6)
@@ -2327,97 +2406,157 @@ function Tab:AddColorPicker(name, config)
 			BackgroundTransparency = 0.05, Parent = overlay,
 		})
 		paint(menu, "BackgroundColor3", "Panel")
-		addCorner(menu, px(18))
-		addGloss(menu, px(18), 1)
-		addRim(menu, px(18), 5, false)
+		addCorner(menu, px(16))
+		addGloss(menu, px(16), 1)
+		addRim(menu, px(16), 5, false)
 		local pop = new("UIScale", { Scale = 0.92, Parent = menu })
 		tw(pop, SPRING, { Scale = 1 })
 
-		local preview = new("Frame", {
-			Position = UDim2.fromOffset(px(12), px(12)),
-			Size = UDim2.new(1, -px(24), 0, px(28)),
-			BackgroundColor3 = opt.Value, ZIndex = 2, Parent = menu,
-		})
-		addCorner(preview, px(10))
-		addStroke(preview, "Highlight", 1.5, 0.1)
-
 		local h, s, v = opt.Value:ToHSV()
 		local popConns = {}
+
+		-- Preview
+		local preview = new("Frame", {
+			Position = UDim2.fromOffset(px(12), px(10)),
+			Size = UDim2.new(1, -px(24), 0, px(22)),
+			BackgroundColor3 = opt.Value, ZIndex = 2, Parent = menu,
+		})
+		addCorner(preview, px(8))
+		addStroke(preview, "Highlight", 1, 0.2)
+
+		-- SV square (sat x val)
+		local sqSize = px(140)
+		local sq = new("Frame", {
+			Position = UDim2.fromOffset(px(12), px(40)),
+			Size = UDim2.fromOffset(sqSize, sqSize),
+			BackgroundColor3 = Color3.fromHSV(h, 1, 1), ZIndex = 2, Parent = menu,
+			ClipsDescendants = true,
+		})
+		addCorner(sq, px(10))
+		-- white -> transparent horizontal (sat)
+		local satGrad = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, ZIndex = 3, Parent = sq })
+		new("UIGradient", {
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = satGrad,
+		})
+		-- black vertical (val)
+		local valGrad = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 4, Parent = sq })
+		new("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(1, 0),
+			}),
+			Parent = valGrad,
+		})
+
+		local cursor = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(s, 1 - v),
+			Size = UDim2.fromOffset(px(14), px(14)),
+			BackgroundColor3 = WHITE, ZIndex = 6, Parent = sq,
+		})
+		addCorner(cursor, px(7))
+		addStroke(cursor, "Edge", 1.5, 0.2)
 
 		local function updateColor()
 			local c = Color3.fromHSV(h, s, v)
 			opt:Set(c)
 			preview.BackgroundColor3 = c
+			sq.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
+			cursor.Position = UDim2.fromScale(s, 1 - v)
 		end
 
-		local function makeColorSlider(labelText, order, value, onChange, gradient)
-			local rowFrame = new("Frame", {
-				Position = UDim2.fromOffset(px(12), px(50) + (order - 1) * px(40)),
-				Size = UDim2.new(1, -px(24), 0, px(32)), BackgroundTransparency = 1, ZIndex = 2, Parent = menu,
-			})
-			new("TextLabel", {
-				BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, px(12)),
-				Font = Enum.Font.GothamBold, TextSize = px(10), TextColor3 = Theme.Muted,
-				TextXAlignment = Enum.TextXAlignment.Left, Text = labelText, ZIndex = 2, Parent = rowFrame,
-			})
-			local trk = new("Frame", {
-				Position = UDim2.fromOffset(0, px(18)), Size = UDim2.new(1, 0, 0, px(8)),
-				BackgroundColor3 = WHITE, ZIndex = 2, Parent = rowFrame,
-			})
-			addCorner(trk, px(4))
-			new("UIGradient", { Color = ColorSequence.new(gradient), Parent = trk })
-			local kn = new("Frame", {
-				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(value, 0.5),
-				Size = UDim2.fromOffset(px(14), px(14)), BackgroundColor3 = WHITE, ZIndex = 3, Parent = trk,
-			})
-			addCorner(kn, px(7))
-			addStroke(kn, "Edge", 1, 0.5)
-			local hitB = new("TextButton", {
-				BackgroundTransparency = 1, AutoButtonColor = false,
-				Position = UDim2.fromOffset(0, -px(8)), Size = UDim2.new(1, 0, 1, px(16)),
-				Text = "", ZIndex = 4, Parent = trk,
-			})
-			local dragging = false
-			local function set(x2)
-				local p = math.clamp((x2 - trk.AbsolutePosition.X) / trk.AbsoluteSize.X, 0, 1)
-				kn.Position = UDim2.fromScale(p, 0.5)
-				onChange(p)
+		local sqHit = new("TextButton", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			AutoButtonColor = false, Text = "", ZIndex = 7, Parent = sq,
+		})
+		local dragSV = false
+		local function setSV(pos)
+			local relX = math.clamp((pos.X - sq.AbsolutePosition.X) / sq.AbsoluteSize.X, 0, 1)
+			local relY = math.clamp((pos.Y - sq.AbsolutePosition.Y) / sq.AbsoluteSize.Y, 0, 1)
+			s = relX
+			v = 1 - relY
+			updateColor()
+		end
+		on(sqHit, "InputBegan", function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragSV = true
+				setSV(input.Position)
 			end
-			on(hitB, "InputBegan", function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					dragging = true
-					set(input.Position.X)
-				end
-			end)
-			table.insert(popConns, UserInputService.InputChanged:Connect(function(input)
-				if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-					set(input.Position.X)
-				end
-			end))
-			table.insert(popConns, UserInputService.InputEnded:Connect(function(input)
-				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-					dragging = false
-				end
-			end))
-		end
+		end)
+		table.insert(popConns, UserInputService.InputChanged:Connect(function(input)
+			if dragSV and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				setSV(input.Position)
+			end
+		end))
+		table.insert(popConns, UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragSV = false
+			end
+		end))
 
-		makeColorSlider("MATIZ", 1, h, function(p) h = p updateColor() end, {
-			ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 1, 1)),
-			ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17, 1, 1)),
-			ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33, 1, 1)),
-			ColorSequenceKeypoint.new(0.5, Color3.fromHSV(0.5, 1, 1)),
-			ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67, 1, 1)),
-			ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83, 1, 1)),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(1, 1, 1)),
+		-- Hue bar
+		local hueBar = new("Frame", {
+			Position = UDim2.fromOffset(px(164), px(40)),
+			Size = UDim2.fromOffset(px(28), sqSize),
+			BackgroundColor3 = WHITE, ZIndex = 2, Parent = menu,
 		})
-		makeColorSlider("SATURAÇÃO", 2, s, function(p) s = p updateColor() end, {
-			ColorSequenceKeypoint.new(0, Color3.fromHSV(h, 0, v)),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(h, 1, v)),
+		addCorner(hueBar, px(8))
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromHSV(0, 1, 1)),
+				ColorSequenceKeypoint.new(0.17, Color3.fromHSV(0.17, 1, 1)),
+				ColorSequenceKeypoint.new(0.33, Color3.fromHSV(0.33, 1, 1)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromHSV(0.5, 1, 1)),
+				ColorSequenceKeypoint.new(0.67, Color3.fromHSV(0.67, 1, 1)),
+				ColorSequenceKeypoint.new(0.83, Color3.fromHSV(0.83, 1, 1)),
+				ColorSequenceKeypoint.new(1, Color3.fromHSV(1, 1, 1)),
+			}),
+			Parent = hueBar,
 		})
-		makeColorSlider("BRILHO", 3, v, function(p) v = p updateColor() end, {
-			ColorSequenceKeypoint.new(0, Color3.new(0, 0, 0)),
-			ColorSequenceKeypoint.new(1, Color3.fromHSV(h, s, 1)),
+		local hueKnob = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, h),
+			Size = UDim2.fromOffset(px(18), px(8)),
+			BackgroundColor3 = WHITE, ZIndex = 4, Parent = hueBar,
 		})
+		addCorner(hueKnob, px(4))
+		addStroke(hueKnob, "Edge", 1, 0.3)
+
+		local hueHit = new("TextButton", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			AutoButtonColor = false, Text = "", ZIndex = 5, Parent = hueBar,
+		})
+		local dragHue = false
+		local function setHue(pos)
+			local rel = math.clamp((pos.Y - hueBar.AbsolutePosition.Y) / hueBar.AbsoluteSize.Y, 0, 1)
+			h = rel
+			hueKnob.Position = UDim2.fromScale(0.5, h)
+			updateColor()
+		end
+		on(hueHit, "InputBegan", function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragHue = true
+				setHue(input.Position)
+			end
+		end)
+		table.insert(popConns, UserInputService.InputChanged:Connect(function(input)
+			if dragHue and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				setHue(input.Position)
+			end
+		end))
+		table.insert(popConns, UserInputService.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragHue = false
+			end
+		end))
+
+		updateColor()
 
 		winRef._closePopup = function()
 			for _, c in ipairs(popConns) do pcall(function() c:Disconnect() end) end
@@ -2566,9 +2705,9 @@ function Window:AddTab(config)
 end
 
 function Window:_moveIndicator(index)
-	-- Perfil + busca ocupam ~88px no topo da nav
+	-- Perfil ~60px; indicator começa em 64
 	tw(self._indicator, SPRING, {
-		Position = UDim2.new(0, 6, 0, 90 + (index - 1) * 34),
+		Position = UDim2.new(0, 6, 0, 64 + (index - 1) * 34),
 		BackgroundTransparency = 0.12,
 	})
 end
@@ -2642,31 +2781,90 @@ function Window:SetVisible(visible)
 	self._visible = visible
 	if visible then
 		self._root.Visible = true
-		-- Animação de entrada estilo quebra-cabeça (máx ~1.8s)
+		local isFirst = DivLib._firstOpen
+		if isFirst then DivLib._firstOpen = false end
+
 		if DivLib.Animations then
-			self._body.GroupTransparency = 1
-			self._popScale.Scale = 0.55
-			self._body.Rotation = -8
-			self._root.Position = UDim2.fromScale(0.5, 0.58)
-			-- Peças "jogadas": escala + rotação + posição se montam
-			tw(self._popScale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.04 })
-			tw(self._body, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { GroupTransparency = 0, Rotation = 2 })
-			tw(self._root, TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) })
-			task.delay(0.5, function()
-				if not self._visible then return end
-				tw(self._popScale, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
-				tw(self._body, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 0 })
-			end)
-			-- Nav e título entram com delay (efeito peças se encaixando)
-			if self._navPanel then
-				self._navPanel.GroupTransparency = 1
-				self._navPanel.Position = UDim2.new(0, -40, 0, 52)
-				task.delay(0.25, function()
+			if isFirst then
+				-- Primeira abertura: peças espalhadas → se montam em ~2s
+				self._body.GroupTransparency = 1
+				self._popScale.Scale = 0.4
+				self._body.Rotation = -18
+				self._root.Position = UDim2.fromScale(0.5, 0.72)
+
+				if self._navPanel then
+					self._navPanel.GroupTransparency = 1
+					self._navPanel.Position = UDim2.new(0, -90, 0, 80)
+					self._navPanel.Rotation = -12
+				end
+				if self._titleBar then
+					self._titleBar.Position = UDim2.new(0, 0, 0, -40)
+				end
+
+				-- Open button espalhado
+				if self._toggleBtn then
+					self._toggleBtn.Position = UDim2.new(0, -80, 0.5, 120)
+					self._toggleBtn.Rotation = 25
+				end
+
+				tw(self._popScale, TweenInfo.new(0.9, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.06 })
+				tw(self._body, TweenInfo.new(0.85, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { GroupTransparency = 0, Rotation = 3 })
+				tw(self._root, TweenInfo.new(1.0, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) })
+
+				task.delay(0.7, function()
 					if not self._visible then return end
-					tw(self._navPanel, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-						GroupTransparency = 0, Position = UDim2.new(0, 10, 0, 52)
-					})
+					tw(self._popScale, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+					tw(self._body, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 0 })
 				end)
+
+				if self._navPanel then
+					task.delay(0.35, function()
+						if not self._visible then return end
+						tw(self._navPanel, TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+							GroupTransparency = 0, Position = UDim2.new(0, 10, 0, 52), Rotation = 0
+						})
+					end)
+				end
+				if self._titleBar then
+					task.delay(0.2, function()
+						if not self._visible then return end
+						tw(self._titleBar, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+							Position = UDim2.new(0, 0, 0, 0)
+						})
+					end)
+				end
+				if self._toggleBtn then
+					task.delay(0.5, function()
+						if not self._visible then return end
+						tw(self._toggleBtn, TweenInfo.new(0.65, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+							Position = UDim2.new(0, 12, 0.5, 0), Rotation = 0
+						})
+					end)
+				end
+			else
+				-- Aberturas seguintes: animação mais curta
+				self._body.GroupTransparency = 1
+				self._popScale.Scale = 0.55
+				self._body.Rotation = -8
+				self._root.Position = UDim2.fromScale(0.5, 0.58)
+				tw(self._popScale, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1.04 })
+				tw(self._body, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { GroupTransparency = 0, Rotation = 2 })
+				tw(self._root, TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) })
+				task.delay(0.5, function()
+					if not self._visible then return end
+					tw(self._popScale, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1 })
+					tw(self._body, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Rotation = 0 })
+				end)
+				if self._navPanel then
+					self._navPanel.GroupTransparency = 1
+					self._navPanel.Position = UDim2.new(0, -40, 0, 52)
+					task.delay(0.25, function()
+						if not self._visible then return end
+						tw(self._navPanel, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+							GroupTransparency = 0, Position = UDim2.new(0, 10, 0, 52)
+						})
+					end)
+				end
 			end
 		else
 			self._body.GroupTransparency = 0
@@ -2843,6 +3041,7 @@ function DivLib:CreateWindow(config)
 		Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1,
 		AutoButtonColor = false, Text = "", ZIndex = 4, Parent = body,
 	})
+	win._titleBar = titleBar
 	makeDraggable(titleBar, root, uiScale, nil,
 		function(delta)
 			local ox = math.clamp(-delta.X * 0.08, -12, 12)
@@ -2905,8 +3104,17 @@ function DivLib:CreateWindow(config)
 		return b
 	end
 
-	-- fechar: ícone X Lucide
-	local closeBtn = squareButton(-12, function() win:Destroy() end)
+	-- fechar: ícone X Lucide — com confirmação
+	local closeBtn = squareButton(-12, function()
+		DivLib:Dialog({
+			Title = "Fechar interface",
+			Content = "Tem certeza que deseja descarregar a interface? Esta ação remove o menu.",
+			Buttons = {
+				{ Title = "Cancelar", Callback = function() end },
+				{ Title = "Confirmar", Callback = function() win:Destroy() end },
+			},
+		})
+	end)
 	drawIcon(closeBtn, "x", 14, 7)
 
 	-- expandir: ícone maximize Lucide
@@ -2928,10 +3136,13 @@ function DivLib:CreateWindow(config)
 	local settingsBtn = squareButton(-102, function() win:ToggleConfig() end)
 	drawIcon(settingsBtn, "settings", 14, 7)
 
-	-- Barrinha decorativa vertical entre botões e título (encosta no topo e na linha de baixo)
+	-- Barrinha decorativa inclinada 45° entre botões e título (encosta no topo e na linha branca de baixo)
 	local decoBar = new("Frame", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -132, 0.5, 0),
-		Size = UDim2.fromOffset(2, 22), BackgroundTransparency = 0.45, ZIndex = 5, Parent = titleBar,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -132, 0.5, 0),
+		Size = UDim2.fromOffset(2, 30),
+		Rotation = 45,
+		BackgroundTransparency = 0.35, ZIndex = 5, Parent = titleBar,
 	})
 	paint(decoBar, "BackgroundColor3", "Edge")
 	addCorner(decoBar, 1)
@@ -2979,34 +3190,13 @@ function DivLib:CreateWindow(config)
 	})
 	paint(userName, "TextColor3", "Muted")
 
-	-- Busca rápida na nav
-	local navSearch = new("Frame", {
-		Position = UDim2.fromOffset(6, 58), Size = UDim2.new(1, -12, 0, 26),
-		BackgroundTransparency = 0.35, ZIndex = 5, Parent = navPanel,
-	})
-	paint(navSearch, "BackgroundColor3", "Track")
-	addCorner(navSearch, 8)
-	local searchIcon = new("ImageLabel", {
-		Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(14, 14),
-		BackgroundTransparency = 1, Image = ICONS["search"] or "", ScaleType = Enum.ScaleType.Fit, ZIndex = 6, Parent = navSearch,
-	})
-	paint(searchIcon, "ImageColor3", "Muted")
-	local navSearchBox = new("TextBox", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 0),
-		Size = UDim2.new(1, -28, 1, 0), Font = Enum.Font.Gotham, TextSize = 11,
-		Text = "", PlaceholderText = "Buscar...", ClearTextOnFocus = false,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 6, Parent = navSearch,
-	})
-	paint(navSearchBox, "TextColor3", "Ink")
-	paint(navSearchBox, "PlaceholderColor3", "Muted")
-
+	-- Indicator da tab selecionada (único, posicionado logo abaixo do perfil)
 	local indicator = new("Frame", {
-		Position = UDim2.new(0, 6, 0, 90), Size = UDim2.new(1, -12, 0, 30),
+		Position = UDim2.new(0, 6, 0, 64), Size = UDim2.new(1, -12, 0, 30),
 		BackgroundTransparency = 1, ZIndex = 4, Parent = navPanel,
 	})
 	paint(indicator, "BackgroundColor3", "Accent")
 	addCorner(indicator, 8)
-	-- Gradiente no indicator (melhor no escuro)
 	local indGrad = new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.GradA or Theme.Accent),
@@ -3023,7 +3213,7 @@ function DivLib:CreateWindow(config)
 	win._indicator = indicator
 
 	local navHolder = new("Frame", {
-		Position = UDim2.fromOffset(0, 88), Size = UDim2.new(1, 0, 1, -94),
+		Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 1, -68),
 		BackgroundTransparency = 1, ZIndex = 5, Parent = navPanel,
 	})
 	new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = navHolder })
@@ -3032,7 +3222,6 @@ function DivLib:CreateWindow(config)
 		PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = navHolder,
 	})
 	win._navHolder = navHolder
-	win._navSearchBox = navSearchBox
 
 	if config.ShowToggle ~= false then
 		local toggleButton = new("TextButton", {
@@ -3060,6 +3249,7 @@ function DivLib:CreateWindow(config)
 		juice(toggleButton, 1.08, 0.9)
 		ripple(toggleButton)
 		makeDraggable(toggleButton, toggleButton, nil, function() win:Toggle() end)
+		win._toggleBtn = toggleButton
 	end
 
 	addCombo(function() return DivLib.Options["Tecla do menu"] and DivLib.Options["Tecla do menu"].Value or {} end,
@@ -3078,7 +3268,7 @@ function DivLib:CreateWindow(config)
 	cfg:AddSection("Aparência")
 	cfg:AddDropdown("Tema", {
 		Title = "Tema", Description = "Visual da interface",
-		Values = { "Claro", "Escuro", "Vermelho" },
+		Values = { "Claro", "Escuro", "Vermelho", "Verde (Clássico)" },
 		Default = DivLib.ThemeName, MenuWidth = 170,
 		Callback = function(v) DivLib:SetTheme(v) end,
 	})
@@ -3118,7 +3308,7 @@ function DivLib:CreateWindow(config)
 	cfg:AddSection("Sobre")
 	cfg:AddParagraph({
 		Title = "DivLib " .. DivLib.Version,
-		Content = "Interface moderna com temas Claro / Escuro / Vermelho, tradução, animações, ícones Lucide, controles, notificações, diálogos e sistema de opções.",
+		Content = "Interface moderna com temas Claro / Escuro / Vermelho / Verde (Clássico), tradução, animações, ícones Lucide, controles, notificações, diálogos e sistema de opções.",
 	})
 	cfg:AddButton("Salvar agora", {
 		Title = "Salvar configurações", Description = "Salva as opções em arquivo",
@@ -3127,8 +3317,17 @@ function DivLib:CreateWindow(config)
 	})
 	cfg:AddButton("Descarregar", {
 		Title = "Descarregar", Description = "Remove a interface",
-		Icon = "download",
-		Callback = function() DivLib:Unload() end,
+		Icon = "trash-2",
+		Callback = function()
+			DivLib:Dialog({
+				Title = "Descarregar interface",
+				Content = "Tem certeza que deseja remover a interface completamente?",
+				Buttons = {
+					{ Title = "Cancelar", Callback = function() end },
+					{ Title = "Confirmar", Callback = function() DivLib:Unload() end },
+				},
+			})
+		end,
 	})
 
 	win._configTab._page.Parent = body
@@ -3140,6 +3339,15 @@ function DivLib:CreateWindow(config)
 
 	DivLib:LoadConfig()
 	applyTheme()
+
+	-- Dispara animação de montagem na primeira abertura
+	if DivLib.Animations and DivLib._firstOpen then
+		win:SetVisible(false)
+		task.defer(function()
+			win:SetVisible(true)
+		end)
+	end
+
 	return win
 end
 
