@@ -58,6 +58,130 @@ end
 
 local guiParent = getHiddenParent()
 
+-- ================= ÍCONES (Lucide, embutidos) =================
+local ICONS = {
+	["accessibility"] = "rbxassetid://10709751939",
+	["activity"] = "rbxassetid://10709752035",
+	["alert-circle"] = "rbxassetid://10709752996",
+	["alert-triangle"] = "rbxassetid://10709753149",
+	["archive"] = "rbxassetid://10709762233",
+	["arrow-down"] = "rbxassetid://10709767827",
+	["arrow-left"] = "rbxassetid://10709768114",
+	["arrow-right"] = "rbxassetid://10709768347",
+	["arrow-up"] = "rbxassetid://10709768939",
+	["bell"] = "rbxassetid://10709775704",
+	["bot"] = "rbxassetid://10709782230",
+	["bug"] = "rbxassetid://10709782845",
+	["calendar"] = "rbxassetid://10709789505",
+	["camera"] = "rbxassetid://10709789686",
+	["check"] = "rbxassetid://10709790644",
+	["check-circle"] = "rbxassetid://10709790387",
+	["chevron-down"] = "rbxassetid://10709790948",
+	["chevron-left"] = "rbxassetid://10709791281",
+	["chevron-right"] = "rbxassetid://10709791437",
+	["chevron-up"] = "rbxassetid://10709791523",
+	["circle"] = "rbxassetid://10709798174",
+	["clipboard"] = "rbxassetid://10709799288",
+	["clock"] = "rbxassetid://10709805144",
+	["cloud"] = "rbxassetid://10709806740",
+	["code"] = "rbxassetid://10709810463",
+	["cog"] = "rbxassetid://10709810948",
+	["copy"] = "rbxassetid://10709812159",
+	["cpu"] = "rbxassetid://10709813383",
+	["crown"] = "rbxassetid://10709818626",
+	["database"] = "rbxassetid://10709818996",
+	["delete"] = "rbxassetid://10709819059",
+	["diamond"] = "rbxassetid://10709819149",
+	["download"] = "rbxassetid://10723344270",
+	["edit"] = "rbxassetid://10734883598",
+	["expand"] = "rbxassetid://10723346553",
+	["external-link"] = "rbxassetid://10723346684",
+	["eye"] = "rbxassetid://10723346959",
+	["eye-off"] = "rbxassetid://10723346871",
+	["file"] = "rbxassetid://10723374641",
+	["file-text"] = "rbxassetid://10723367380",
+	["filter"] = "rbxassetid://10723375128",
+	["flag"] = "rbxassetid://10723375890",
+	["folder"] = "rbxassetid://10723387563",
+	["gamepad"] = "rbxassetid://10723395457",
+	["gem"] = "rbxassetid://10723396000",
+	["ghost"] = "rbxassetid://10723396107",
+	["globe"] = "rbxassetid://10723404337",
+	["grid"] = "rbxassetid://10723404936",
+	["hand"] = "rbxassetid://10723405649",
+	["heart"] = "rbxassetid://10723406885",
+	["help-circle"] = "rbxassetid://10723406988",
+	["home"] = "rbxassetid://10723407389",
+	["image"] = "rbxassetid://10723415040",
+	["info"] = "rbxassetid://10723415903",
+	["key"] = "rbxassetid://10723416652",
+	["keyboard"] = "rbxassetid://10723416765",
+	["layers"] = "rbxassetid://10723424505",
+	["layout"] = "rbxassetid://10723425376",
+	["libra"] = "rbxassetid://10723425615",
+	["link"] = "rbxassetid://10723426722",
+	["list"] = "rbxassetid://10723433811",
+	["loader"] = "rbxassetid://10723434070",
+	["lock"] = "rbxassetid://10723434711",
+	["log-out"] = "rbxassetid://10723434906",
+	["mail"] = "rbxassetid://10734885430",
+	["map"] = "rbxassetid://10734886202",
+	["maximize"] = "rbxassetid://10734886735",
+	["menu"] = "rbxassetid://10734887784",
+	["message-circle"] = "rbxassetid://10734888000",
+	["mic"] = "rbxassetid://10734888864",
+	["minimize"] = "rbxassetid://10734895698",
+	["minus"] = "rbxassetid://10734896206",
+	["monitor"] = "rbxassetid://10734896881",
+	["moon"] = "rbxassetid://10734897102",
+	["mouse-pointer-click"] = "rbxassetid://10734898355",
+	["music"] = "rbxassetid://10734905958",
+	["palette"] = "rbxassetid://10734910430",
+	["pause"] = "rbxassetid://10734919336",
+	["pencil"] = "rbxassetid://10734919691",
+	["phone"] = "rbxassetid://10734921524",
+	["pirate"] = "rbxassetid://10734918735",
+	["play"] = "rbxassetid://10734923549",
+	["plus"] = "rbxassetid://10734924532",
+	["power"] = "rbxassetid://10734930466",
+	["printer"] = "rbxassetid://10734930632",
+	["refresh-cw"] = "rbxassetid://10734933222",
+	["rocket"] = "rbxassetid://10734934585",
+	["save"] = "rbxassetid://10734941499",
+	["scale"] = "rbxassetid://10734941912",
+	["search"] = "rbxassetid://10734943674",
+	["send"] = "rbxassetid://10734943902",
+	["settings"] = "rbxassetid://10734950309",
+	["share"] = "rbxassetid://10734950813",
+	["shield"] = "rbxassetid://10734951847",
+	["skull"] = "rbxassetid://10734962068",
+	["sliders"] = "rbxassetid://10734963400",
+	["sparkles"] = "rbxassetid://10734965572",
+	["star"] = "rbxassetid://10734966248",
+	["sun"] = "rbxassetid://10734974297",
+	["sword"] = "rbxassetid://10734975486",
+	["tag"] = "rbxassetid://10734976528",
+	["target"] = "rbxassetid://10734977012",
+	["terminal"] = "rbxassetid://10734982144",
+	["trash"] = "rbxassetid://10747362393",
+	["trophy"] = "rbxassetid://10747363809",
+	["type"] = "rbxassetid://10747364761",
+	["unlock"] = "rbxassetid://10747366027",
+	["upload"] = "rbxassetid://10747366434",
+	["user"] = "rbxassetid://10747373176",
+	["users"] = "rbxassetid://10747373426",
+	["volume-2"] = "rbxassetid://10747375679",
+	["wifi"] = "rbxassetid://10747382504",
+	["x"] = "rbxassetid://10747384394",
+	["zoom-in"] = "rbxassetid://10747384552",
+}
+
+-- fallback textual para quando o asset não carrega
+local ICON_GLYPH = {
+	["cog"] = "⚙", ["settings"] = "⚙", ["pirate"] = "☠", ["mouse-pointer-click"] = "👆",
+	["x"] = "✕", ["minus"] = "–", ["maximize"] = "□",
+}
+
 -- ================= CONSTANTES =================
 local WHITE = Color3.new(1, 1, 1)
 local NSK = NumberSequenceKeypoint.new
@@ -72,10 +196,6 @@ local SLIDE = TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Ou
 local SIZE_INFO = TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local RIPPLE = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SPIN = TweenInfo.new(14, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1)
-
--- Coloque IDs rbxassetid:// aqui para ícones vetoriais. Vazio = usa o glifo.
-local ICON_IDS = { Gear = "", Pirate = "", Click = "" }
-local ICON_GLYPH = { Gear = "⚙", Pirate = "☠", Click = "👆" }
 
 -- ================= TEMAS =================
 local THEMES = {
@@ -115,9 +235,9 @@ local THEMES = {
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "3.2.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "3.3.0",
 	Lang = "Português", ThemeName = "Vidro Líquido", Animations = true,
-	Pirate = false, GlassT = nil, Flags = {}, Icons = ICON_IDS,
+	Pirate = false, GlassT = nil, Flags = {}, Icons = ICONS,
 }
 
 local Theme
@@ -142,7 +262,6 @@ local function track(conn)
 	return conn
 end
 
--- conecta evento de instância e registra para limpeza
 local function on(obj, ev, fn)
 	return track(obj[ev]:Connect(fn))
 end
@@ -289,7 +408,6 @@ local function addGloss(parent, radius, z)
 	return f
 end
 
--- brilho interno que segue a borda
 local function addRim(parent, radius, z, spin)
 	local f = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = z or 5, Parent = parent })
 	addCorner(f, radius)
@@ -314,7 +432,6 @@ local function juice(btn, hoverScale, pressScale)
 	return sc
 end
 
--- onda ao clicar
 local function ripple(btn)
 	btn.ClipsDescendants = true
 	on(btn, "InputBegan", function(input)
@@ -324,10 +441,8 @@ local function ripple(btn)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromOffset(input.Position.X - btn.AbsolutePosition.X, input.Position.Y - btn.AbsolutePosition.Y),
 			Size = UDim2.fromOffset(0, 0),
-			BackgroundColor3 = WHITE,
-			BackgroundTransparency = 0.6,
-			ZIndex = btn.ZIndex + 1,
-			Parent = btn,
+			BackgroundColor3 = WHITE, BackgroundTransparency = 0.6,
+			ZIndex = btn.ZIndex + 1, Parent = btn,
 		})
 		addCorner(r, UDim.new(0.5, 0))
 		local size = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 2.4
@@ -360,8 +475,9 @@ local function drawChevron(parent, anchor, position)
 	return c
 end
 
-local function drawIcon(parent, key, size, z)
-	local id = DivLib.Icons[key]
+-- ícone por nome Lucide; cai para glifo se o asset não existir
+local function drawIcon(parent, name, size, z)
+	local id = DivLib.Icons[name]
 	if id and id ~= "" then
 		local img = new("ImageLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
@@ -373,14 +489,13 @@ local function drawIcon(parent, key, size, z)
 	end
 	local t = new("TextLabel", {
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1),
-		Font = Enum.Font.GothamBold, TextSize = size, Text = ICON_GLYPH[key] or "?",
+		Font = Enum.Font.GothamBold, TextSize = size, Text = ICON_GLYPH[name] or "?",
 		ZIndex = z or 7, Parent = parent,
 	})
 	paint(t, "TextColor3", "Ink")
 	return t
 end
 
--- arrastar; onDrag/onEnd permitem o efeito de resistência
 local function makeDraggable(handle, target, scaleObj, onTap, onDrag, onEnd)
 	local dragging, moved = false, false
 	local dragStart, startPos
@@ -453,6 +568,10 @@ function DivLib:Cleanup()
 	for _, c in ipairs(DivLib.Connections) do pcall(function() c:Disconnect() end) end
 	table.clear(DivLib.Connections)
 	DivLib._core = false
+end
+
+function DivLib:Icon(name)
+	return self.Icons[name]
 end
 
 local Option = {}
@@ -784,12 +903,11 @@ local function hideTip()
 	if tipFrame then tipFrame.Visible = false end
 end
 
--- ================= TABS / ROWS (pílulas) =================
+-- ================= TABS / ROWS =================
 local Tab = {}
 Tab.__index = Tab
 
 local function makeRow(tab, titleKey, descKey, rightW)
-	rightW = rightW or 120
 	local row = new("Frame", {
 		LayoutOrder = tab:_nextOrder(),
 		Size = UDim2.new(1, -6, 0, 42),
@@ -854,8 +972,8 @@ function Tab:AddSearch()
 	paint(tb, "TextColor3", "Ink")
 	paint(tb, "PlaceholderColor3", "Muted")
 	new("UIPadding", { PaddingLeft = UDim.new(0, 16), Parent = tb })
-	L(tb, "Buscar configurações", nil)
 	tb.PlaceholderText = T("Buscar configurações")
+	L(tb, "Buscar configurações", nil)
 
 	local function filter()
 		local q = string.lower(tb.Text)
@@ -944,16 +1062,26 @@ function Tab:AddButton(name, config)
 	local b = new("TextButton", {
 		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
 		Size = UDim2.fromOffset(108, 28), AutoButtonColor = false, ClipsDescendants = true,
-		Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = WHITE, Parent = row,
+		Text = "", Parent = row,
 	})
 	paint(b, "BackgroundColor3", "Accent")
 	addCorner(b, UDim.new(0.5, 0))
 	addStroke(b, "Highlight", 1, 0.5)
-	local label = L(b, config.ButtonTitle or "Executar")
-	drawIcon(b, "Click", 0, 6) -- placeholder removido abaixo
-	for _, ch in ipairs(b:GetChildren()) do
-		if ch:IsA("TextLabel") and ch.Text == "" then ch:Destroy() end
-	end
+
+	-- ícone de clique à esquerda + texto
+	local iconSlot = new("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14), BackgroundTransparency = 1, Parent = b,
+	})
+	drawIcon(iconSlot, "mouse-pointer-click", 14, 7)
+
+	local label = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(28, 0),
+		Size = UDim2.new(1, -34, 1, 0), Font = Enum.Font.GothamBold, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = WHITE, Parent = b,
+	})
+	L(label, config.ButtonTitle or "Executar")
+
 	juice(b, 1.05, 0.9)
 	ripple(b)
 
@@ -1291,7 +1419,6 @@ function Tab:AddDropdown(name, config)
 	return opt
 end
 
--- keybind com combo: clique, pressione as teclas, clique de novo (ou Esc) para confirmar
 function Tab:AddKeybind(name, config)
 	config = config or {}
 	local default = config.Default or Enum.KeyCode.RightShift
@@ -1335,8 +1462,7 @@ function Tab:AddKeybind(name, config)
 		btn.Text = "Pressione..."
 	end)
 
-	local conn
-	conn = track(UserInputService.InputBegan:Connect(function(input, processed)
+	track(UserInputService.InputBegan:Connect(function(input)
 		if not listening or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
 		if input.KeyCode == Enum.KeyCode.Escape then
 			pending = {}
@@ -1348,12 +1474,7 @@ function Tab:AddKeybind(name, config)
 		btn.Text = comboText(pending)
 	end))
 
-	opt:OnChanged(function(v)
-		btn.Text = comboText(v)
-		if config.Callback then
-			-- o callback é tratado pelo registro de combos abaixo
-		end
-	end)
+	opt:OnChanged(function(v) btn.Text = comboText(v) end)
 	addCombo(function() return opt.Value end, function()
 		if config.Callback then pcall(config.Callback, opt.Value) end
 	end)
@@ -1473,8 +1594,9 @@ function Tab:AddColorPicker(name, config)
 		local popConns = {}
 
 		local function updateColor()
-			opt:Set(Color3.fromHSV(h, s, v))
-			preview.BackgroundColor3 = Color3.fromHSV(h, s, v)
+			local c = Color3.fromHSV(h, s, v)
+			opt:Set(c)
+			preview.BackgroundColor3 = c
 		end
 
 		local function makeColorSlider(labelText, order, value, onChange, gradient)
@@ -1608,7 +1730,6 @@ function Window:_buildPage(name)
 		_window = self, _name = name, _page = page, _list = list, _order = 0, _items = {},
 	}, Tab)
 
-	-- scroll próprio com arrasto, roda e inércia
 	local st = { vel = 0, dragging = false, lastY = 0 }
 	self._scrolls[#self._scrolls + 1] = { list = list, st = st, page = page }
 
@@ -1829,7 +1950,6 @@ function DivLib:CreateWindow(config)
 	})
 	local uiScale = new("UIScale", { Parent = root })
 
-	-- sombra suave com asset de sombra gaussiana
 	new("ImageLabel", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10),
 		Size = UDim2.new(1, 56, 1, 56), BackgroundTransparency = 1,
@@ -1860,7 +1980,6 @@ function DivLib:CreateWindow(config)
 
 	local overlay = new("Frame", { Name = "Overlay", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
-	-- tooltip global
 	tipFrame = new("Frame", {
 		Size = UDim2.fromOffset(240, 0), AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 0.05, ZIndex = 150, Visible = false, Parent = gui,
@@ -1886,7 +2005,6 @@ function DivLib:CreateWindow(config)
 		_config = config, _configOpen = false, _expanded = false,
 	}, Window)
 
-	-- brilho que passa periodicamente
 	task.spawn(function()
 		while gui.Parent do
 			task.wait(math.random(50, 90) / 10)
@@ -1898,7 +2016,6 @@ function DivLib:CreateWindow(config)
 		end
 	end)
 
-	-- inclinação da janela conforme o mouse
 	track(UserInputService.InputChanged:Connect(function(input)
 		if input.UserInputType ~= Enum.UserInputType.MouseMovement or not win._visible then return end
 		if not DivLib.Animations or not root.Parent then return end
@@ -1909,7 +2026,6 @@ function DivLib:CreateWindow(config)
 		tw(body, FAST, { Rotation = dx * 1.2 })
 	end))
 
-	-- scroll inercial: loop único
 	track(RunService.Heartbeat:Connect(function(dt)
 		for _, s in ipairs(win._scrolls) do
 			local st, list = s.st, s.list
@@ -1925,14 +2041,12 @@ function DivLib:CreateWindow(config)
 		end
 	end))
 
-	-- barra de título
 	local titleBar = new("TextButton", {
 		Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1,
 		AutoButtonColor = false, Text = "", ZIndex = 4, Parent = body,
 	})
 	makeDraggable(titleBar, root, uiScale, nil,
 		function(delta)
-			-- resistência: o corpo estica na direção oposta
 			local ox = math.clamp(-delta.X * 0.08, -12, 12)
 			local oy = math.clamp(-delta.Y * 0.08, -12, 12)
 			body.Position = UDim2.new(0.5, ox, 0.5, oy)
@@ -1962,7 +2076,6 @@ function DivLib:CreateWindow(config)
 		BackgroundColor3 = WHITE, BackgroundTransparency = 0.55, ZIndex = 4, Parent = body,
 	})
 
-	-- botões quadrados
 	local function squareButton(rightOffset, onClick)
 		local b = new("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, rightOffset, 0.5, 0),
@@ -1981,35 +2094,29 @@ function DivLib:CreateWindow(config)
 		return b
 	end
 
-	-- fechar (X): destrói
+	-- fechar: ícone X Lucide
 	local closeBtn = squareButton(-12, function() win:Destroy() end)
-	drawBar(closeBtn, 11, 1.8, 45, nil, "Ink")
-	drawBar(closeBtn, 11, 1.8, -45, nil, "Ink")
+	drawIcon(closeBtn, "x", 14, 7)
 
-	-- expandir
-	local expandBtn = squareButton(-42, function()
+	-- expandir: ícone maximize Lucide
+	squareButton(-42, function()
 		win._expanded = not win._expanded
 		win._curW = win._expanded and math.floor(winW * 1.25) or winW
 		win._curH = win._expanded and math.floor(winH * 1.15) or winH
 		tw(root, SIZE_INFO, { Size = UDim2.fromOffset(win._curW, win._curH) })
 		win:_fitScale()
 	end)
-	local sq = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(9, 9), BackgroundTransparency = 1, ZIndex = 7, Parent = expandBtn,
-	})
-	addCorner(sq, 2)
-	addStroke(sq, "Ink", 1.6, 0)
+	local expandBtn = titleBar:GetChildren()[#titleBar:GetChildren()]
+	drawIcon(expandBtn, "maximize", 14, 7)
 
-	-- esconder (–)
+	-- esconder: ícone minus Lucide
 	local hideBtn = squareButton(-72, function() win:SetVisible(false) end)
-	drawBar(hideBtn, 11, 1.8, 0, nil, "Ink")
+	drawIcon(hideBtn, "minus", 14, 7)
 
-	-- configurações (ícone)
+	-- configurações: ícone settings Lucide (engrenagem)
 	local settingsBtn = squareButton(-102, function() win:ToggleConfig() end)
-	drawIcon(settingsBtn, "Gear", 14, 7)
+	drawIcon(settingsBtn, "settings", 14, 7)
 
-	-- painel de navegação
 	local navPanel = new("CanvasGroup", {
 		Position = UDim2.new(0, 10, 0, 52), Size = UDim2.new(0, 92, 1, -62),
 		BackgroundTransparency = 0.2, ZIndex = 4, Parent = body,
@@ -2035,7 +2142,6 @@ function DivLib:CreateWindow(config)
 	})
 	win._navHolder = navHolder
 
-	-- botão flutuante
 	if config.ShowToggle ~= false then
 		local toggleButton = new("TextButton", {
 			Name = "OpenButton", AnchorPoint = Vector2.new(0, 0.5),
@@ -2054,7 +2160,6 @@ function DivLib:CreateWindow(config)
 		makeDraggable(toggleButton, toggleButton, nil, function() win:Toggle() end)
 	end
 
-	-- atalho para mostrar/esconder (combo configurável em Ajustes)
 	addCombo(function() return DivLib.Options["Tecla do menu"] and DivLib.Options["Tecla do menu"].Value or {} end,
 		function() win:Toggle() end)
 
@@ -2120,7 +2225,7 @@ function DivLib:CreateWindow(config)
 	cfg:AddSection("Sobre")
 	cfg:AddParagraph({
 		Title = "DivLib " .. DivLib.Version,
-		Content = "Interface prateada com vidro líquido, temas, tradução, animações, controles, notificações, diálogos e sistema de opções.",
+		Content = "Interface prateada com vidro líquido, temas, tradução, animações, ícones Lucide, controles, notificações, diálogos e sistema de opções.",
 	})
 	cfg:AddButton("Salvar agora", {
 		Title = "Salvar configurações", Description = "Salva as opções em arquivo",
@@ -2133,7 +2238,6 @@ function DivLib:CreateWindow(config)
 		Callback = function() DivLib:Unload() end,
 	})
 
-	-- posiciona a página Ajustes atrás das demais
 	win._configTab._page.Parent = body
 
 	DivLib._titleLabel = titleLabel
@@ -2141,7 +2245,6 @@ function DivLib:CreateWindow(config)
 	DivLib._gui = gui
 	genv.DivLib = DivLib
 
-	-- carrega configurações salvas e aplica tudo
 	DivLib:LoadConfig()
 	applyTheme()
 	return win
