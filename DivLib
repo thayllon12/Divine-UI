@@ -943,7 +943,7 @@ local THEMES = {
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.0.1",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.1.0",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
 	_firstOpen = true,
@@ -1721,9 +1721,11 @@ local Tab = {}
 Tab.__index = Tab
 
 local function makeRow(tab, titleKey, descKey, rightW)
+	local hasDesc = descKey and tostring(descKey) ~= ""
+	local rowH = hasDesc and 52 or 42
 	local row = new("Frame", {
 		LayoutOrder = tab:_nextOrder(),
-		Size = UDim2.new(1, -6, 0, 42),
+		Size = UDim2.new(1, -6, 0, rowH),
 		BackgroundTransparency = 0.12,
 		Parent = tab._list,
 	})
@@ -1736,35 +1738,41 @@ local function makeRow(tab, titleKey, descKey, rightW)
 
 	local title = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(18, 0),
-		Size = UDim2.new(1, -(rightW + 30), 1, 0),
+		Position = UDim2.fromOffset(18, hasDesc and 6 or 0),
+		Size = UDim2.new(1, -(rightW + 30), 0, hasDesc and 18 or rowH),
 		Font = Enum.Font.GothamBold, TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
 	})
 	paint(title, "TextColor3", "Ink")
 	L(title, titleKey)
 
+	local descLabel
+	if hasDesc then
+		descLabel = new("TextLabel", {
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(18, 26),
+			Size = UDim2.new(1, -(rightW + 30), 0, 16),
+			Font = Enum.Font.Gotham, TextSize = 10,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
+		})
+		paint(descLabel, "TextColor3", "Muted")
+		L(descLabel, descKey)
+	end
+
 	on(row, "MouseEnter", function()
 		tw(hover, FAST, { BackgroundTransparency = 0.8 })
-		tipToken += 1
-		local token = tipToken
-		if descKey and descKey ~= "" then
-			task.delay(0.5, function()
-				if token == tipToken then showTip(descKey) end
-			end)
-		end
 	end)
 	on(row, "MouseLeave", function()
 		tw(hover, FAST, { BackgroundTransparency = 1 })
-		hideTip()
 	end)
 
 	table.insert(tab._items, { frame = row, text = titleKey })
-	-- stroke simples evita o bug de rim/gradiente "dentro" da pílula
 	local edge = addStroke(row, "Edge", 1, 0.55)
 	new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
-	return row, title
+	return row, title, descLabel
 end
 
 function Tab:_nextOrder()
@@ -2099,10 +2107,26 @@ function Tab:AddSlider(name, config)
 	return opt
 end
 
+-- normaliza opção: string ou { Title/Name, Description, Value }
+local function normalizeOption(o)
+	if type(o) == "table" then
+		local title = o.Title or o.Name or o.Label or tostring(o.Value or o[1] or "?")
+		local desc = o.Description or o.Desc or o.SubTitle or ""
+		local value = o.Value ~= nil and o.Value or (o.Name or o.Title or o[1] or title)
+		return { title = tostring(title), desc = tostring(desc), value = value, raw = o }
+	end
+	return { title = tostring(o), desc = "", value = o, raw = o }
+end
+
 function Tab:AddDropdown(name, config)
 	config = config or {}
-	local options = config.Values or {}
+	local rawOptions = config.Values or config.Options or {}
+	local options = {}
+	for _, o in ipairs(rawOptions) do
+		table.insert(options, normalizeOption(o))
+	end
 	local isMulti = config.Multi == true
+	local maxVisible = math.clamp(tonumber(config.MaxVisible) or 5, 3, 8)
 	local default = config.Default
 
 	if isMulti then
@@ -2113,8 +2137,8 @@ function Tab:AddDropdown(name, config)
 			end
 		end
 		default = map
-	elseif default == nil then
-		default = options[1]
+	elseif default == nil and options[1] then
+		default = options[1].value
 	end
 
 	local opt = registerOption(name, default)
@@ -2132,18 +2156,21 @@ function Tab:AddDropdown(name, config)
 	juice(btn, 1.04, 0.94)
 	ripple(btn)
 
-	local function isSelected(o)
-		if isMulti then return opt.Value[o] == true end
-		return opt.Value == o
+	local function isSelected(val)
+		if isMulti then return type(opt.Value) == "table" and opt.Value[val] == true end
+		return opt.Value == val
 	end
 
 	local function displayText()
 		if isMulti then
 			local t = {}
 			for _, o in ipairs(options) do
-				if opt.Value[o] then table.insert(t, tostring(o)) end
+				if type(opt.Value) == "table" and opt.Value[o.value] then table.insert(t, o.title) end
 			end
 			return #t > 0 and table.concat(t, ", ") or "Nenhum"
+		end
+		for _, o in ipairs(options) do
+			if o.value == opt.Value then return o.title end
 		end
 		return tostring(opt.Value or "Nenhum")
 	end
@@ -2174,12 +2201,16 @@ function Tab:AddDropdown(name, config)
 		local origin = overlay.AbsolutePosition
 		local bp = btn.AbsolutePosition
 		local bs = btn.AbsoluteSize
-		local itemH = px(28)
+		-- altura por item: maior se alguma opção tiver descrição
+		local hasAnyDesc = false
+		for _, o in ipairs(options) do if o.desc ~= "" then hasAnyDesc = true break end end
+		local itemH = px(hasAnyDesc and 40 or 30)
 		local pad = px(8)
 		local gap = px(4)
-		local menuW = px(config.MenuWidth or 160)
-		local fullH = math.max(1, #options) * itemH + pad * 2 + math.max(0, #options - 1) * gap
-		local menuH = math.min(fullH, overlay.AbsoluteSize.Y - px(16))
+		local menuW = px(config.MenuWidth or 180)
+		local visible = math.min(#options, maxVisible)
+		local menuH = visible * itemH + pad * 2 + math.max(0, visible - 1) * gap
+		menuH = math.min(menuH, overlay.AbsoluteSize.Y - px(16))
 		local x = bp.X - origin.X + bs.X - menuW
 		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
 		local y = bp.Y - origin.Y + bs.Y + px(6)
@@ -2193,18 +2224,19 @@ function Tab:AddDropdown(name, config)
 		})
 		local menu = new("Frame", {
 			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(menuW, menuH),
-			BackgroundTransparency = 0.05, Parent = overlay,
+			BackgroundTransparency = 0.05, ClipsDescendants = true, Parent = overlay,
 		})
 		paint(menu, "BackgroundColor3", "Panel")
-		addCorner(menu, px(16))
-		addGloss(menu, px(16), 1)
-		addRim(menu, px(16), 5, false)
+		addCorner(menu, px(14))
+		addGloss(menu, px(14), 1)
+		addRim(menu, px(14), 5, false)
 		local pop = new("UIScale", { Scale = 0.92, Parent = menu })
 
 		local scroll = new("ScrollingFrame", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			ScrollBarThickness = px(3), CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = menu,
+			AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+			ZIndex = 2, Parent = menu,
 		})
 		paint(scroll, "ScrollBarImageColor3", "Accent")
 		new("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
@@ -2216,7 +2248,7 @@ function Tab:AddDropdown(name, config)
 		local items = {}
 		local function refresh()
 			for _, it in ipairs(items) do
-				local sel = isSelected(it.o)
+				local sel = isSelected(it.val)
 				tw(it.frame, FAST, { BackgroundTransparency = sel and 0.35 or 1 })
 				tw(it.dot, SPRING, { Size = sel and UDim2.fromOffset(px(7), px(7)) or UDim2.fromOffset(0, 0) })
 			end
@@ -2226,13 +2258,31 @@ function Tab:AddDropdown(name, config)
 			local item = new("TextButton", {
 				LayoutOrder = i, Size = UDim2.new(1, 0, 0, itemH),
 				BackgroundColor3 = WHITE, BackgroundTransparency = 1, AutoButtonColor = false,
-				ClipsDescendants = true, Font = Enum.Font.GothamMedium, TextSize = px(12),
-				TextXAlignment = Enum.TextXAlignment.Left, Text = tostring(o), ZIndex = 3, Parent = scroll,
+				ClipsDescendants = true, Text = "", ZIndex = 3, Parent = scroll,
 			})
 			paint(item, "BackgroundColor3", "Highlight")
-			paint(item, "TextColor3", "Ink")
 			addCorner(item, UDim.new(0.5, 0))
-			new("UIPadding", { PaddingLeft = UDim.new(0, px(14)), Parent = item })
+
+			local titleLbl = new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(px(12), o.desc ~= "" and px(4) or 0),
+				Size = UDim2.new(1, -px(32), 0, o.desc ~= "" and px(16) or itemH),
+				Font = Enum.Font.GothamMedium, TextSize = px(12),
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = o.title, ZIndex = 4, Parent = item,
+			})
+			paint(titleLbl, "TextColor3", "Ink")
+			if o.desc ~= "" then
+				local dLbl = new("TextLabel", {
+					BackgroundTransparency = 1,
+					Position = UDim2.fromOffset(px(12), px(20)),
+					Size = UDim2.new(1, -px(32), 0, px(14)),
+					Font = Enum.Font.Gotham, TextSize = px(10),
+					TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+					Text = o.desc, ZIndex = 4, Parent = item,
+				})
+				paint(dLbl, "TextColor3", "Muted")
+			end
 
 			local dot = new("Frame", {
 				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -px(10), 0.5, 0),
@@ -2240,25 +2290,27 @@ function Tab:AddDropdown(name, config)
 			})
 			paint(dot, "BackgroundColor3", "Accent")
 			addCorner(dot, UDim.new(0.5, 0))
-			table.insert(items, { o = o, frame = item, dot = dot })
+			table.insert(items, { val = o.value, frame = item, dot = dot })
 
 			on(item, "MouseEnter", function()
-				if not isSelected(o) then tw(item, FAST, { BackgroundTransparency = 0.7 }) end
+				if not isSelected(o.value) then tw(item, FAST, { BackgroundTransparency = 0.7 }) end
 			end)
 			on(item, "MouseLeave", function()
-				tw(item, FAST, { BackgroundTransparency = isSelected(o) and 0.35 or 1 })
+				tw(item, FAST, { BackgroundTransparency = isSelected(o.value) and 0.35 or 1 })
 			end)
 			ripple(item)
 
 			on(item, "MouseButton1Click", function()
 				if isMulti then
 					local newVal = {}
-					for k2, v2 in pairs(opt.Value) do newVal[k2] = v2 end
-					if newVal[o] then newVal[o] = nil else newVal[o] = true end
+					if type(opt.Value) == "table" then
+						for k2, v2 in pairs(opt.Value) do newVal[k2] = v2 end
+					end
+					if newVal[o.value] then newVal[o.value] = nil else newVal[o.value] = true end
 					opt:Set(newVal)
 					refresh()
 				else
-					opt:Set(o)
+					opt:Set(o.value)
 					closePopup()
 				end
 			end)
@@ -2288,6 +2340,19 @@ function Tab:AddDropdown(name, config)
 		label.Text = displayText()
 		if config.Callback then pcall(config.Callback, opt.Value) end
 	end)
+
+	function opt:SetValues(list)
+		rawOptions = list or {}
+		options = {}
+		for _, o in ipairs(rawOptions) do table.insert(options, normalizeOption(o)) end
+		label.Text = displayText()
+	end
+	function opt:GetValues()
+		local out = {}
+		for _, o in ipairs(options) do table.insert(out, o.value) end
+		return out
+	end
+
 	return opt
 end
 
@@ -3111,18 +3176,59 @@ function DivLib:CreateWindow(config)
 			tw(body, SPRING, { Position = UDim2.fromScale(0.5, 0.5) })
 		end)
 
-	-- Logo do script (opcional)
+	-- Logo do script (opcional) — tamanho, canto e borda configuráveis
+	local logoSize = tonumber(config.LogoSize) or 28
+	local logoCorner = config.LogoCorner
+	if logoCorner == nil then logoCorner = 8 end -- número em px, ou UDim, ou "round"/"circle"
+	local logoBorderColor = config.LogoBorderColor -- Color3 ou nil
+	local logoBorderThickness = tonumber(config.LogoBorderThickness) or 1
+
 	local logoImg = new("ImageLabel", {
-		Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(28, 28),
+		Position = UDim2.fromOffset(14, math.floor((44 - logoSize) / 2)),
+		Size = UDim2.fromOffset(logoSize, logoSize),
 		BackgroundTransparency = 1, Image = tostring(config.Logo or DivLib.Logo or ""),
-		ScaleType = Enum.ScaleType.Fit, ZIndex = 5, Parent = titleBar,
-		Visible = (config.Logo or DivLib.Logo) ~= nil,
+		ScaleType = Enum.ScaleType.Crop, ZIndex = 5, Parent = titleBar,
+		Visible = (config.Logo or DivLib.Logo) ~= nil and (config.Logo or DivLib.Logo) ~= "",
 	})
 	DivLib._logoImg = logoImg
+	DivLib._logoCfg = {
+		Size = logoSize,
+		Corner = logoCorner,
+		BorderColor = logoBorderColor,
+		BorderThickness = logoBorderThickness,
+	}
+	local function applyLogoStyle()
+		local cfg = DivLib._logoCfg or {}
+		local sz = tonumber(cfg.Size) or 28
+		logoImg.Size = UDim2.fromOffset(sz, sz)
+		logoImg.Position = UDim2.fromOffset(14, math.floor((44 - sz) / 2))
+		local existing = logoImg:FindFirstChildOfClass("UICorner")
+		if existing then existing:Destroy() end
+		local corner = cfg.Corner
+		if corner == "round" or corner == "circle" or corner == true then
+			addCorner(logoImg, UDim.new(0.5, 0))
+		elseif typeof(corner) == "UDim" then
+			addCorner(logoImg, corner)
+		else
+			addCorner(logoImg, tonumber(corner) or 8)
+		end
+		local st = logoImg:FindFirstChildOfClass("UIStroke")
+		if st then st:Destroy() end
+		if cfg.BorderColor then
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = cfg.BorderColor
+			stroke.Thickness = tonumber(cfg.BorderThickness) or 1
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Parent = logoImg
+		end
+	end
+	applyLogoStyle()
+	DivLib._applyLogoStyle = applyLogoStyle
 	if config.Logo then DivLib.Logo = config.Logo end
 
 	local titleLabel = new("TextLabel", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset((config.Logo or DivLib.Logo) and 48 or 18, 0),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(((config.Logo or DivLib.Logo) and (logoSize + 20)) or 18, 0),
 		Size = UDim2.new(1, -200, 1, 0), Font = Enum.Font.GothamBold, TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 		RichText = true, ZIndex = 5, Parent = titleBar,
@@ -3134,7 +3240,8 @@ function DivLib:CreateWindow(config)
 		titleLabel.Text = ('<b>%s</b>  <font color="#7A8194">%s</font>'):format(c.title, c.sub)
 		local hasLogo = DivLib.Logo ~= nil and DivLib.Logo ~= ""
 		logoImg.Visible = hasLogo
-		titleLabel.Position = UDim2.fromOffset(hasLogo and 48 or 18, 0)
+		local sz = (DivLib._logoCfg and DivLib._logoCfg.Size) or 28
+		titleLabel.Position = UDim2.fromOffset(hasLogo and (sz + 20) or 18, 0)
 	end
 	DivLib._refreshTitle = refreshTitle
 	refreshTitle()
@@ -3283,30 +3390,46 @@ function DivLib:CreateWindow(config)
 	win._navHolder = navHolder
 
 	if config.ShowToggle ~= false then
+		local btnSize = tonumber(config.ButtonSize) or 48
+		local btnCorner = config.ButtonCorner
+		if btnCorner == nil then btnCorner = math.floor(btnSize * 0.29) end -- ~14 em 48
+		if btnCorner == "round" or btnCorner == "circle" then btnCorner = UDim.new(0.5, 0) end
+
 		local toggleButton = new("TextButton", {
 			Name = "OpenButton", AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(48, 48),
+			Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(btnSize, btnSize),
 			AutoButtonColor = false, Text = "", ClipsDescendants = true, Parent = gui,
 		})
 		paint(toggleButton, "BackgroundColor3", "Panel")
-		addCorner(toggleButton, 14)
-		addGloss(toggleButton, 14, 1)
-		-- Logo do botão: preenche o botão com as MESMAS bordas arredondadas
+		if typeof(btnCorner) == "UDim" then
+			addCorner(toggleButton, btnCorner)
+		else
+			addCorner(toggleButton, tonumber(btnCorner) or 14)
+		end
+		local cornerRadius = toggleButton:FindFirstChildOfClass("UICorner")
+			and toggleButton:FindFirstChildOfClass("UICorner").CornerRadius
+			or UDim.new(0, 14)
+		addGloss(toggleButton, cornerRadius, 1)
+		-- Logo: exatamente o mesmo tamanho e a mesma curva do botão
 		local btnLogo = new("ImageLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
 			Image = tostring(config.ButtonLogo or DivLib.ButtonLogo or ""),
 			ScaleType = Enum.ScaleType.Crop, ZIndex = 4, Parent = toggleButton,
-			Visible = (config.ButtonLogo or DivLib.ButtonLogo) ~= nil,
+			Visible = (config.ButtonLogo or DivLib.ButtonLogo) ~= nil
+				and tostring(config.ButtonLogo or DivLib.ButtonLogo or "") ~= "",
 		})
-		addCorner(btnLogo, 14) -- mesma curva do botão
+		local logoCorner = Instance.new("UICorner")
+		logoCorner.CornerRadius = cornerRadius
+		logoCorner.Parent = btnLogo
 		DivLib._toggleLogo = btnLogo
-		if not (config.ButtonLogo or DivLib.ButtonLogo) then
-			drawBar(toggleButton, 18, 2.2, 0, UDim2.fromScale(0.5, 0.36), "Ink").ZIndex = 3
-			drawBar(toggleButton, 18, 2.2, 0, UDim2.fromScale(0.5, 0.5), "Ink").ZIndex = 3
-			drawBar(toggleButton, 12, 2.2, 0, UDim2.fromScale(0.43, 0.64), "Ink").ZIndex = 3
+		DivLib._toggleBtn = toggleButton
+		if not ((config.ButtonLogo or DivLib.ButtonLogo) and tostring(config.ButtonLogo or DivLib.ButtonLogo) ~= "") then
+			drawBar(toggleButton, math.floor(btnSize * 0.38), 2.2, 0, UDim2.fromScale(0.5, 0.36), "Ink").ZIndex = 3
+			drawBar(toggleButton, math.floor(btnSize * 0.38), 2.2, 0, UDim2.fromScale(0.5, 0.5), "Ink").ZIndex = 3
+			drawBar(toggleButton, math.floor(btnSize * 0.25), 2.2, 0, UDim2.fromScale(0.43, 0.64), "Ink").ZIndex = 3
 		end
-		addRim(toggleButton, 14, 5, true)
+		addRim(toggleButton, cornerRadius, 5, true)
 		juice(toggleButton, 1.08, 0.9)
 		ripple(toggleButton)
 		makeDraggable(toggleButton, toggleButton, nil, function() win:Toggle() end)
@@ -3444,25 +3567,63 @@ function DivLib:SetSubtitle(sub)
 	end
 end
 
-function DivLib:SetLogo(assetId)
+-- SetLogo(assetId) ou SetLogo(assetId, { Size=32, Corner=8|"round", BorderColor=Color3, BorderThickness=1 })
+function DivLib:SetLogo(assetId, style)
 	self.Logo = assetId
+	if style and type(style) == "table" then
+		self._logoCfg = self._logoCfg or {}
+		if style.Size ~= nil then self._logoCfg.Size = style.Size end
+		if style.Corner ~= nil then self._logoCfg.Corner = style.Corner end
+		if style.BorderColor ~= nil then self._logoCfg.BorderColor = style.BorderColor end
+		if style.BorderThickness ~= nil then self._logoCfg.BorderThickness = style.BorderThickness end
+	end
 	if self._logoImg then
 		self._logoImg.Image = tostring(assetId or "")
 		self._logoImg.Visible = assetId ~= nil and assetId ~= ""
+		if self._applyLogoStyle then self._applyLogoStyle() end
+		if self._refreshTitle then self._refreshTitle() end
 	end
 end
 
-function DivLib:SetButtonLogo(assetId)
+function DivLib:SetLogoStyle(style)
+	style = style or {}
+	self._logoCfg = self._logoCfg or {}
+	if style.Size ~= nil then self._logoCfg.Size = style.Size end
+	if style.Corner ~= nil then self._logoCfg.Corner = style.Corner end
+	if style.BorderColor ~= nil then self._logoCfg.BorderColor = style.BorderColor end
+	if style.BorderThickness ~= nil then self._logoCfg.BorderThickness = style.BorderThickness end
+	if self._applyLogoStyle then self._applyLogoStyle() end
+	if self._refreshTitle then self._refreshTitle() end
+end
+
+-- Botão principal: imagem sempre no mesmo tamanho e mesma curva do botão
+function DivLib:SetButtonLogo(assetId, style)
 	self.ButtonLogo = assetId
-	if self._toggleLogo then
-		self._toggleLogo.Image = tostring(assetId or "")
-		self._toggleLogo.Visible = assetId ~= nil and assetId ~= ""
-		self._toggleLogo.Size = UDim2.fromScale(1, 1)
-		self._toggleLogo.ScaleType = Enum.ScaleType.Crop
-		if not self._toggleLogo:FindFirstChildOfClass("UICorner") then
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0, 14)
-			c.Parent = self._toggleLogo
+	if self._toggleLogo and self._toggleBtn then
+		local btn = self._toggleBtn
+		local logo = self._toggleLogo
+		logo.Image = tostring(assetId or "")
+		logo.Visible = assetId ~= nil and assetId ~= ""
+		logo.Size = UDim2.fromScale(1, 1)
+		logo.Position = UDim2.fromScale(0.5, 0.5)
+		logo.AnchorPoint = Vector2.new(0.5, 0.5)
+		logo.ScaleType = Enum.ScaleType.Crop
+		-- mesma curva do botão
+		local btnCorner = btn:FindFirstChildOfClass("UICorner")
+		local radius = btnCorner and btnCorner.CornerRadius or UDim.new(0, 14)
+		local existing = logo:FindFirstChildOfClass("UICorner")
+		if existing then existing:Destroy() end
+		local c = Instance.new("UICorner")
+		c.CornerRadius = radius
+		c.Parent = logo
+		if style and type(style) == "table" and style.BorderColor then
+			local st = logo:FindFirstChildOfClass("UIStroke")
+			if st then st:Destroy() end
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = style.BorderColor
+			stroke.Thickness = tonumber(style.BorderThickness) or 1
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Parent = logo
 		end
 	end
 end
@@ -4127,6 +4288,299 @@ function Tab:AddMultiDropdown(name, config)
 	config = config or {}
 	config.Multi = true
 	return self:AddDropdown(name, config)
+end
+
+-- Dropdown de jogadores: foto do rosto, DisplayName em cima, @Username embaixo
+-- Multi = true para selecionar vários; Ignore = { "Name" ou UserId }; ExcludeLocal = true
+function Tab:AddPlayerDropdown(name, config)
+	config = config or {}
+	local isMulti = config.Multi ~= false -- default multi para "escolher quem aparece"
+	local excludeLocal = config.ExcludeLocal == true
+	local ignoreSet = {}
+	if type(config.Ignore) == "table" then
+		for _, v in pairs(config.Ignore) do
+			ignoreSet[tostring(v)] = true
+			if type(v) == "number" then ignoreSet[tostring(v)] = true end
+		end
+	end
+	local maxVisible = math.clamp(tonumber(config.MaxVisible) or 5, 3, 8)
+
+	local function buildPlayerList()
+		local list = {}
+		for _, plr in ipairs(Players:GetPlayers()) do
+			if excludeLocal and plr == player then continue end
+			if ignoreSet[plr.Name] or ignoreSet[tostring(plr.UserId)] then continue end
+			table.insert(list, plr)
+		end
+		table.sort(list, function(a, b)
+			return string.lower(a.DisplayName) < string.lower(b.DisplayName)
+		end)
+		return list
+	end
+
+	local default = config.Default
+	if isMulti then
+		local map = {}
+		if type(default) == "table" then
+			for k, v in pairs(default) do
+				if type(k) == "number" then map[tostring(v)] = true elseif v then map[tostring(k)] = true end
+			end
+		end
+		default = map
+	end
+
+	local opt = registerOption(name, default or (isMulti and {} or nil))
+	local row = makeRow(self, config.Title or name, config.Description, 140)
+	local winRef = self._window
+
+	local btn = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(126, 28), AutoButtonColor = false, Text = "",
+		ClipsDescendants = true, Parent = row,
+	})
+	paint(btn, "BackgroundColor3", "Surface")
+	addCorner(btn, UDim.new(0.5, 0))
+	addStroke(btn, "Highlight", 1, 0.2)
+	juice(btn, 1.04, 0.94)
+	ripple(btn)
+
+	local function isSelected(userId)
+		local key = tostring(userId)
+		if isMulti then return type(opt.Value) == "table" and opt.Value[key] == true end
+		return tostring(opt.Value) == key
+	end
+
+	local function displayText()
+		if isMulti then
+			local n = 0
+			if type(opt.Value) == "table" then
+				for _ in pairs(opt.Value) do n += 1 end
+			end
+			return n > 0 and (n .. " jogador" .. (n > 1 and "es" or "")) or "Nenhum"
+		end
+		if opt.Value then
+			local plr = Players:GetPlayerByUserId(tonumber(opt.Value) or 0)
+			if plr then return plr.DisplayName end
+			return tostring(opt.Value)
+		end
+		return "Nenhum"
+	end
+
+	local label = new("TextLabel", {
+		BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 0),
+		Size = UDim2.new(1, -34, 1, 0), Font = Enum.Font.GothamMedium, TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = displayText(), Parent = btn,
+	})
+	paint(label, "TextColor3", "Ink")
+	local chevron = drawChevron(btn, Vector2.new(0.5, 0.5), UDim2.new(1, -16, 0.5, 0))
+
+	local function closePopup()
+		if winRef._closePopup then
+			local fn = winRef._closePopup
+			winRef._closePopup = nil
+			fn()
+		end
+	end
+
+	on(btn, "MouseButton1Click", function()
+		closePopup()
+		local overlay = winRef._overlay
+		local k = winRef._uiScale.Scale
+		local function px(n) return math.max(1, math.floor(n * k + 0.5)) end
+		local list = buildPlayerList()
+
+		local origin = overlay.AbsolutePosition
+		local bp = btn.AbsolutePosition
+		local bs = btn.AbsoluteSize
+		local itemH = px(48)
+		local pad = px(8)
+		local gap = px(4)
+		local menuW = px(config.MenuWidth or 220)
+		local visible = math.min(#list, maxVisible)
+		if visible < 1 then visible = 1 end
+		local menuH = visible * itemH + pad * 2 + math.max(0, visible - 1) * gap
+		menuH = math.min(menuH, overlay.AbsoluteSize.Y - px(16))
+		local x = bp.X - origin.X + bs.X - menuW
+		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
+		local y = bp.Y - origin.Y + bs.Y + px(6)
+		if bp.Y + bs.Y + px(6) + menuH > origin.Y + overlay.AbsoluteSize.Y - px(8) then
+			y = bp.Y - origin.Y - menuH - px(6)
+		end
+
+		local catcher = new("TextButton", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			AutoButtonColor = false, Text = "", Parent = overlay,
+		})
+		local menu = new("Frame", {
+			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(menuW, menuH),
+			BackgroundTransparency = 0.05, ClipsDescendants = true, Parent = overlay,
+		})
+		paint(menu, "BackgroundColor3", "Panel")
+		addCorner(menu, px(14))
+		addGloss(menu, px(14), 1)
+		addRim(menu, px(14), 5, false)
+		local pop = new("UIScale", { Scale = 0.92, Parent = menu })
+
+		local scroll = new("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
+			ScrollBarThickness = px(3), CanvasSize = UDim2.new(0, 0, 0, 0),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+			ZIndex = 2, Parent = menu,
+		})
+		paint(scroll, "ScrollBarImageColor3", "Accent")
+		new("UIListLayout", { Padding = UDim.new(0, gap), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+		new("UIPadding", {
+			PaddingTop = UDim.new(0, pad), PaddingBottom = UDim.new(0, pad),
+			PaddingLeft = UDim.new(0, pad), PaddingRight = UDim.new(0, pad), Parent = scroll,
+		})
+
+		if #list == 0 then
+			local empty = new("TextLabel", {
+				Size = UDim2.new(1, 0, 0, itemH), BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham, TextSize = px(12), Text = "Nenhum jogador",
+				ZIndex = 3, Parent = scroll,
+			})
+			paint(empty, "TextColor3", "Muted")
+		end
+
+		local items = {}
+		local function refresh()
+			for _, it in ipairs(items) do
+				local sel = isSelected(it.userId)
+				tw(it.frame, FAST, { BackgroundTransparency = sel and 0.35 or 1 })
+				tw(it.dot, SPRING, { Size = sel and UDim2.fromOffset(px(8), px(8)) or UDim2.fromOffset(0, 0) })
+			end
+		end
+
+		for i, plr in ipairs(list) do
+			local userId = plr.UserId
+			local item = new("TextButton", {
+				LayoutOrder = i, Size = UDim2.new(1, 0, 0, itemH),
+				BackgroundColor3 = WHITE, BackgroundTransparency = 1, AutoButtonColor = false,
+				ClipsDescendants = true, Text = "", ZIndex = 3, Parent = scroll,
+			})
+			paint(item, "BackgroundColor3", "Highlight")
+			addCorner(item, px(10))
+
+			local avatar = new("ImageLabel", {
+				Position = UDim2.fromOffset(px(8), px(6)),
+				Size = UDim2.fromOffset(px(36), px(36)),
+				BackgroundTransparency = 0.5, ZIndex = 4, Parent = item,
+			})
+			paint(avatar, "BackgroundColor3", "Track")
+			addCorner(avatar, UDim.new(0.5, 0))
+			task.spawn(function()
+				local ok, thumb = pcall(function()
+					return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+				end)
+				if ok and thumb and avatar.Parent then
+					avatar.Image = thumb
+					avatar.BackgroundTransparency = 1
+				end
+			end)
+
+			local dName = new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(px(52), px(6)),
+				Size = UDim2.new(1, -px(72), 0, px(18)),
+				Font = Enum.Font.GothamBold, TextSize = px(12),
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = plr.DisplayName, ZIndex = 4, Parent = item,
+			})
+			paint(dName, "TextColor3", "Ink")
+			local uName = new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(px(52), px(24)),
+				Size = UDim2.new(1, -px(72), 0, px(16)),
+				Font = Enum.Font.Gotham, TextSize = px(10),
+				TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = "@" .. plr.Name, ZIndex = 4, Parent = item,
+			})
+			paint(uName, "TextColor3", "Muted")
+
+			local dot = new("Frame", {
+				AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -px(12), 0.5, 0),
+				Size = UDim2.fromOffset(0, 0), ZIndex = 4, Parent = item,
+			})
+			paint(dot, "BackgroundColor3", "Accent")
+			addCorner(dot, UDim.new(0.5, 0))
+			table.insert(items, { userId = userId, frame = item, dot = dot })
+
+			on(item, "MouseEnter", function()
+				if not isSelected(userId) then tw(item, FAST, { BackgroundTransparency = 0.7 }) end
+			end)
+			on(item, "MouseLeave", function()
+				tw(item, FAST, { BackgroundTransparency = isSelected(userId) and 0.35 or 1 })
+			end)
+			ripple(item)
+
+			on(item, "MouseButton1Click", function()
+				local key = tostring(userId)
+				if isMulti then
+					local newVal = {}
+					if type(opt.Value) == "table" then
+						for k2, v2 in pairs(opt.Value) do newVal[k2] = v2 end
+					end
+					if newVal[key] then newVal[key] = nil else newVal[key] = true end
+					opt:Set(newVal)
+					refresh()
+				else
+					opt:Set(key)
+					closePopup()
+				end
+			end)
+		end
+
+		refresh()
+		tw(pop, SPRING, { Scale = 1 })
+		tw(chevron, FAST, { Rotation = 180 })
+
+		winRef._closePopup = function()
+			catcher:Destroy()
+			tw(pop, FAST, { Scale = 0.94 })
+			tw(chevron, FAST, { Rotation = 0 })
+			task.delay(FAST.Time, function() if menu.Parent then menu:Destroy() end end)
+		end
+		on(catcher, "MouseButton1Click", closePopup)
+	end)
+
+	opt:OnChanged(function(v)
+		label.Text = displayText()
+		if config.Callback then
+			local ok, err = pcall(config.Callback, v)
+			if not ok then log("PlayerDropdown " .. name .. ": " .. tostring(err)) end
+		end
+	end)
+	task.defer(function()
+		label.Text = displayText()
+		if config.Callback then pcall(config.Callback, opt.Value) end
+	end)
+
+	function opt:Refresh()
+		label.Text = displayText()
+	end
+	function opt:SetIgnore(list)
+		ignoreSet = {}
+		if type(list) == "table" then
+			for _, v in pairs(list) do ignoreSet[tostring(v)] = true end
+		end
+	end
+	function opt:GetSelectedPlayers()
+		local out = {}
+		if isMulti and type(opt.Value) == "table" then
+			for key in pairs(opt.Value) do
+				local plr = Players:GetPlayerByUserId(tonumber(key) or 0)
+				if plr then table.insert(out, plr) end
+			end
+		elseif opt.Value then
+			local plr = Players:GetPlayerByUserId(tonumber(opt.Value) or 0)
+			if plr then table.insert(out, plr) end
+		end
+		return out
+	end
+
+	return opt
 end
 
 function Tab:AddSearchBar(name, config)
