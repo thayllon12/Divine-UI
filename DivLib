@@ -943,7 +943,7 @@ local THEMES = {
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.0.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.0.1",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
 	_firstOpen = true,
@@ -957,7 +957,13 @@ local function resolveTheme()
 	local base = THEMES[DivLib.ThemeName] or THEMES["Claro"]
 	local t = {}
 	for k, v in pairs(base) do t[k] = v end
-	if DivLib.GlassT then t.PanelT = DivLib.GlassT end
+	if DivLib.GlassT then
+		t.PanelT = math.clamp(DivLib.GlassT, 0.02, 0.42)
+	end
+	-- em temas escuros, limita ainda mais a transparência para não perder contraste
+	if DivLib.ThemeName ~= "Claro" and t.PanelT > 0.28 then
+		t.PanelT = 0.28
+	end
 	return t
 end
 Theme = resolveTheme()
@@ -1718,7 +1724,7 @@ local function makeRow(tab, titleKey, descKey, rightW)
 	local row = new("Frame", {
 		LayoutOrder = tab:_nextOrder(),
 		Size = UDim2.new(1, -6, 0, 42),
-		BackgroundTransparency = 0.3,
+		BackgroundTransparency = 0.12,
 		Parent = tab._list,
 	})
 	paint(row, "BackgroundColor3", "Surface")
@@ -2761,8 +2767,17 @@ function Window:_showPage(page)
 	self._activePage = page
 	page.Visible = true
 	page.GroupTransparency = 1
-	page.Position = UDim2.fromOffset(140, 46)
-	tw(page, MED, { GroupTransparency = 0, Position = UDim2.fromOffset(124, 46) })
+	local targetPos, targetSize
+	if self._configOpen then
+		targetPos = UDim2.fromOffset(14, 46)
+		targetSize = UDim2.new(1, -28, 1, -54)
+	else
+		targetPos = UDim2.fromOffset(124, 46)
+		targetSize = UDim2.new(1, -132, 1, -54)
+	end
+	page.Size = targetSize
+	page.Position = targetPos + UDim2.fromOffset(16, 0)
+	tw(page, MED, { GroupTransparency = 0, Position = targetPos })
 end
 
 function Window:SelectTab(index)
@@ -2782,18 +2797,25 @@ function Window:_setConfig(open)
 	if open then
 		self:_refreshNav()
 		tw(self._indicator, FAST, { BackgroundTransparency = 1 })
-		tw(self._navPanel, MED, { GroupTransparency = 1, Position = UDim2.new(0, -24, 0, 52) })
-		task.delay(MED.Time, function()
-			if self._configOpen then self._navPanel.Visible = false end
-		end)
-		self:_showPage(self._configTab._page)
+		-- esconde nav de imediato (GroupTransparency falha em alguns executors)
+		self._navPanel.Visible = false
+		self._navPanel.GroupTransparency = 1
+		local page = self._configTab._page
+		page.Position = UDim2.fromOffset(14, 46)
+		page.Size = UDim2.new(1, -28, 1, -54)
+		self:_showPage(page)
 	else
 		self._navPanel.Visible = true
+		self._navPanel.GroupTransparency = 1
 		self._navPanel.Position = UDim2.new(0, -24, 0, 52)
 		tw(self._navPanel, MED, { GroupTransparency = 0, Position = UDim2.new(0, 10, 0, 52) })
 		self:_refreshNav()
 		local tab = self._tabs[self._currentIndex or 1]
-		if tab then self:_showPage(tab._page) end
+		if tab then
+			tab._page.Position = UDim2.fromOffset(124, 46)
+			tab._page.Size = UDim2.new(1, -132, 1, -54)
+			self:_showPage(tab._page)
+		end
 	end
 end
 
@@ -3004,10 +3026,11 @@ function DivLib:CreateWindow(config)
 
 	local sheen = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.3, 0.5),
-		Size = UDim2.fromScale(0.28, 1.8), Rotation = 18,
+		Size = UDim2.fromScale(0.22, 1.8), Rotation = 18,
 		BackgroundColor3 = WHITE, ZIndex = 3, Parent = body,
 	})
-	new("UIGradient", { Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.5, 0.8), NSK(1, 1) }), Parent = sheen })
+	-- sheen bem sutil para não tapar o conteúdo
+	new("UIGradient", { Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.5, 0.92), NSK(1, 1) }), Parent = sheen })
 	addRim(root, 22, 6, true)
 
 	local overlay = new("Frame", { Name = "Overlay", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
@@ -3316,10 +3339,11 @@ function DivLib:CreateWindow(config)
 		Callback = function(v) win:SetUIScale(v / 100) end,
 	})
 	cfg:AddSlider("Transparência do vidro", {
-		Title = "Transparência do vidro", Description = "Quanto o fundo deixa ver",
-		Min = 10, Max = 70, Default = 30, Suffix = "%",
+		Title = "Transparência do vidro", Description = "Quanto o fundo deixa ver (mantém legível)",
+		Min = 0, Max = 100, Default = 25, Suffix = "%",
 		Callback = function(v)
-			DivLib.GlassT = v / 100
+			-- mapeia 0–100% → PanelT 0.02–0.38 (nunca fica ilegível)
+			DivLib.GlassT = 0.02 + (math.clamp(v, 0, 100) / 100) * 0.36
 			applyTheme()
 		end,
 	})
@@ -3520,8 +3544,10 @@ function Window:SetResizable(enabled)
 end
 
 function Window:SetTransparency(t)
-	t = math.clamp(tonumber(t) or 0.1, 0, 0.9)
-	DivLib.GlassT = t
+	-- aceita 0–1 ou 0–100; sempre clampa numa faixa legível
+	t = tonumber(t) or 0.1
+	if t > 1 then t = t / 100 end
+	DivLib.GlassT = math.clamp(t, 0.02, 0.38)
 	applyTheme()
 end
 
