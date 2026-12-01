@@ -931,19 +931,20 @@ local THEMES = {
 		Track = Color3.fromRGB(80, 22, 28), Edge = Color3.fromRGB(120, 35, 45),
 		Highlight = WHITE, GradA = Color3.fromRGB(255, 50, 65), GradB = Color3.fromRGB(160, 15, 25),
 	},
+	-- Visual idêntico ao Divine Hub V3 (preto + verde neon)
 	["Verde (Clássico)"] = {
-		Panel = Color3.fromRGB(12, 28, 18), PanelT = 0.08,
-		Surface = Color3.fromRGB(18, 42, 28), SurfaceT = 0.12,
-		Ink = Color3.fromRGB(235, 255, 240), Muted = Color3.fromRGB(120, 180, 140),
-		Accent = Color3.fromRGB(40, 180, 90), AccentLight = Color3.fromRGB(70, 220, 120),
-		Track = Color3.fromRGB(28, 60, 40), Edge = Color3.fromRGB(40, 90, 55),
-		Highlight = WHITE, GradA = Color3.fromRGB(50, 200, 100), GradB = Color3.fromRGB(20, 120, 55),
+		Panel = Color3.fromRGB(0, 0, 0), PanelT = 0.25,
+		Surface = Color3.fromRGB(0, 0, 0), SurfaceT = 0.30,
+		Ink = Color3.fromRGB(255, 255, 255), Muted = Color3.fromRGB(160, 160, 160),
+		Accent = Color3.fromRGB(0, 255, 0), AccentLight = Color3.fromRGB(0, 200, 0),
+		Track = Color3.fromRGB(40, 40, 40), Edge = Color3.fromRGB(0, 255, 0),
+		Highlight = Color3.fromRGB(0, 100, 0), GradA = Color3.fromRGB(0, 255, 0), GradB = Color3.fromRGB(0, 0, 0),
 	},
 }
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.1.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.2.0",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
 	_firstOpen = true,
@@ -960,7 +961,12 @@ local function resolveTheme()
 	if DivLib.GlassT then
 		t.PanelT = math.clamp(DivLib.GlassT, 0.02, 0.42)
 	end
-	-- em temas escuros, limita ainda mais a transparência para não perder contraste
+	-- Verde (Clássico) mantém o visual Divine Hub (preto 25% transparente)
+	if DivLib.ThemeName == "Verde (Clássico)" then
+		if not DivLib.GlassT then t.PanelT = 0.25 end
+		return t
+	end
+	-- em temas escuros, limita transparência para não perder contraste
 	if DivLib.ThemeName ~= "Claro" and t.PanelT > 0.28 then
 		t.PanelT = 0.28
 	end
@@ -1260,6 +1266,62 @@ local function makeDraggable(handle, target, scaleObj, onTap, onDrag, onEnd)
 			if not moved and onTap then onTap() end
 		end
 	end))
+end
+
+-- Posiciona popup DENTRO dos limites da janela da library (nunca vaza)
+-- Retorna x, y, menuH (menuH pode ser reduzido se o espaço for apertado)
+local function placePopupInWindow(winRef, anchorBtn, menuW, menuH, gap)
+	gap = gap or 6
+	local overlay = winRef._overlay
+	local root = winRef._root
+	if not overlay or not root then
+		return 0, 0, menuH
+	end
+	local origin = overlay.AbsolutePosition
+	local rootPos = root.AbsolutePosition
+	local rootSize = root.AbsoluteSize
+	local left = rootPos.X - origin.X
+	local top = rootPos.Y - origin.Y
+	local right = left + rootSize.X
+	local bottom = top + rootSize.Y
+
+	local bp = anchorBtn.AbsolutePosition
+	local bs = anchorBtn.AbsoluteSize
+	local bx = bp.X - origin.X
+	local by = bp.Y - origin.Y
+
+	-- X: alinha à direita do botão, mas dentro da janela
+	local x = bx + bs.X - menuW
+	x = math.max(left + 4, math.min(x, right - menuW - 4))
+	if x < left + 4 then x = left + 4 end
+	if menuW > rootSize.X - 8 then
+		menuW = math.max(80, rootSize.X - 8)
+		x = left + 4
+	end
+
+	local spaceBelow = bottom - (by + bs.Y + gap)
+	local spaceAbove = by - top - gap
+	local y
+	if spaceBelow >= menuH or spaceBelow >= spaceAbove then
+		-- abre para baixo
+		y = by + bs.Y + gap
+		if y + menuH > bottom - 4 then
+			menuH = math.max(48, bottom - 4 - y)
+		end
+	else
+		-- abre para cima
+		y = by - menuH - gap
+		if y < top + 4 then
+			y = top + 4
+			menuH = math.max(48, by - gap - y)
+		end
+	end
+	-- clamp final
+	if y < top + 4 then y = top + 4 end
+	if y + menuH > bottom - 4 then
+		menuH = math.max(48, bottom - 4 - y)
+	end
+	return x, y, menuH, menuW
 end
 
 -- ================= COMBOS DE TECLAS =================
@@ -2198,9 +2260,6 @@ function Tab:AddDropdown(name, config)
 		local k = winRef._uiScale.Scale
 		local function px(n) return math.max(1, math.floor(n * k + 0.5)) end
 
-		local origin = overlay.AbsolutePosition
-		local bp = btn.AbsolutePosition
-		local bs = btn.AbsoluteSize
 		-- altura por item: maior se alguma opção tiver descrição
 		local hasAnyDesc = false
 		for _, o in ipairs(options) do if o.desc ~= "" then hasAnyDesc = true break end end
@@ -2210,13 +2269,8 @@ function Tab:AddDropdown(name, config)
 		local menuW = px(config.MenuWidth or 180)
 		local visible = math.min(#options, maxVisible)
 		local menuH = visible * itemH + pad * 2 + math.max(0, visible - 1) * gap
-		menuH = math.min(menuH, overlay.AbsoluteSize.Y - px(16))
-		local x = bp.X - origin.X + bs.X - menuW
-		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
-		local y = bp.Y - origin.Y + bs.Y + px(6)
-		if bp.Y + bs.Y + px(6) + menuH > origin.Y + overlay.AbsoluteSize.Y - px(8) then
-			y = bp.Y - origin.Y - menuH - px(6)
-		end
+		local x, y
+		x, y, menuH, menuW = placePopupInWindow(winRef, btn, menuW, menuH, px(6))
 
 		local catcher = new("TextButton", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -2492,17 +2546,10 @@ function Tab:AddColorPicker(name, config)
 		local k = winRef._uiScale.Scale
 		local function px(n) return math.max(1, math.floor(n * k + 0.5)) end
 
-		local origin = overlay.AbsolutePosition
-		local bp = swatch.AbsolutePosition
-		local bs = swatch.AbsoluteSize
 		local menuW = px(220)
 		local menuH = px(210)
-		local x = bp.X - origin.X + bs.X - menuW
-		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
-		local y = bp.Y - origin.Y + bs.Y + px(6)
-		if bp.Y + bs.Y + px(6) + menuH > origin.Y + overlay.AbsoluteSize.Y - px(8) then
-			y = bp.Y - origin.Y - menuH - px(6)
-		end
+		local x, y
+		x, y, menuH, menuW = placePopupInWindow(winRef, swatch, menuW, menuH, px(6))
 
 		local catcher = new("TextButton", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -2510,7 +2557,7 @@ function Tab:AddColorPicker(name, config)
 		})
 		local menu = new("Frame", {
 			Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(menuW, menuH),
-			BackgroundTransparency = 0.05, Parent = overlay,
+			BackgroundTransparency = 0.05, ClipsDescendants = true, Parent = overlay,
 		})
 		paint(menu, "BackgroundColor3", "Panel")
 		addCorner(menu, px(16))
@@ -3390,27 +3437,33 @@ function DivLib:CreateWindow(config)
 	win._navHolder = navHolder
 
 	if config.ShowToggle ~= false then
-		local btnSize = tonumber(config.ButtonSize) or 48
+		-- Padrão: botão BRANCO clássico, SEM stroke, SEM UICorner, SEM gloss, SEM ícone.
+		-- O usuário configura depois (ButtonLogo, ButtonCorner, ButtonSize, etc.).
+		local btnSize = tonumber(config.ButtonSize) or 44
+		local hasCustomCorner = config.ButtonCorner ~= nil
 		local btnCorner = config.ButtonCorner
-		if btnCorner == nil then btnCorner = math.floor(btnSize * 0.29) end -- ~14 em 48
 		if btnCorner == "round" or btnCorner == "circle" then btnCorner = UDim.new(0.5, 0) end
 
 		local toggleButton = new("TextButton", {
 			Name = "OpenButton", AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(btnSize, btnSize),
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0,
 			AutoButtonColor = false, Text = "", ClipsDescendants = true, Parent = gui,
 		})
-		paint(toggleButton, "BackgroundColor3", "Panel")
-		if typeof(btnCorner) == "UDim" then
-			addCorner(toggleButton, btnCorner)
-		else
-			addCorner(toggleButton, tonumber(btnCorner) or 14)
+		-- Só aplica canto se o usuário pediu
+		if hasCustomCorner then
+			if typeof(btnCorner) == "UDim" then
+				addCorner(toggleButton, btnCorner)
+			else
+				addCorner(toggleButton, tonumber(btnCorner) or 0)
+			end
 		end
 		local cornerRadius = toggleButton:FindFirstChildOfClass("UICorner")
 			and toggleButton:FindFirstChildOfClass("UICorner").CornerRadius
-			or UDim.new(0, 14)
-		addGloss(toggleButton, cornerRadius, 1)
-		-- Logo: exatamente o mesmo tamanho e a mesma curva do botão
+			or UDim.new(0, 0)
+
+		-- Logo opcional (mesmo tamanho / mesma curva do botão quando existir)
 		local btnLogo = new("ImageLabel", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
@@ -3419,19 +3472,14 @@ function DivLib:CreateWindow(config)
 			Visible = (config.ButtonLogo or DivLib.ButtonLogo) ~= nil
 				and tostring(config.ButtonLogo or DivLib.ButtonLogo or "") ~= "",
 		})
-		local logoCorner = Instance.new("UICorner")
-		logoCorner.CornerRadius = cornerRadius
-		logoCorner.Parent = btnLogo
+		if hasCustomCorner then
+			local logoCorner = Instance.new("UICorner")
+			logoCorner.CornerRadius = cornerRadius
+			logoCorner.Parent = btnLogo
+		end
 		DivLib._toggleLogo = btnLogo
 		DivLib._toggleBtn = toggleButton
-		if not ((config.ButtonLogo or DivLib.ButtonLogo) and tostring(config.ButtonLogo or DivLib.ButtonLogo) ~= "") then
-			drawBar(toggleButton, math.floor(btnSize * 0.38), 2.2, 0, UDim2.fromScale(0.5, 0.36), "Ink").ZIndex = 3
-			drawBar(toggleButton, math.floor(btnSize * 0.38), 2.2, 0, UDim2.fromScale(0.5, 0.5), "Ink").ZIndex = 3
-			drawBar(toggleButton, math.floor(btnSize * 0.25), 2.2, 0, UDim2.fromScale(0.43, 0.64), "Ink").ZIndex = 3
-		end
-		addRim(toggleButton, cornerRadius, 5, true)
-		juice(toggleButton, 1.08, 0.9)
-		ripple(toggleButton)
+		-- SEM drawBar, SEM addRim, SEM addGloss — limpo por padrão
 		makeDraggable(toggleButton, toggleButton, nil, function() win:Toggle() end)
 		win._toggleBtn = toggleButton
 	end
@@ -3596,7 +3644,7 @@ function DivLib:SetLogoStyle(style)
 	if self._refreshTitle then self._refreshTitle() end
 end
 
--- Botão principal: imagem sempre no mesmo tamanho e mesma curva do botão
+-- Botão principal: por padrão é branco limpo; aqui o usuário configura imagem/estilo
 function DivLib:SetButtonLogo(assetId, style)
 	self.ButtonLogo = assetId
 	if self._toggleLogo and self._toggleBtn then
@@ -3608,22 +3656,93 @@ function DivLib:SetButtonLogo(assetId, style)
 		logo.Position = UDim2.fromScale(0.5, 0.5)
 		logo.AnchorPoint = Vector2.new(0.5, 0.5)
 		logo.ScaleType = Enum.ScaleType.Crop
-		-- mesma curva do botão
+		style = style or {}
+		-- canto no botão (opcional)
+		if style.Corner ~= nil then
+			local existingBtn = btn:FindFirstChildOfClass("UICorner")
+			if existingBtn then existingBtn:Destroy() end
+			local corner = style.Corner
+			if corner == "round" or corner == "circle" or corner == true then
+				addCorner(btn, UDim.new(0.5, 0))
+			elseif typeof(corner) == "UDim" then
+				addCorner(btn, corner)
+			elseif tonumber(corner) and tonumber(corner) > 0 then
+				addCorner(btn, tonumber(corner))
+			end
+		end
+		-- mesma curva do botão na logo
 		local btnCorner = btn:FindFirstChildOfClass("UICorner")
-		local radius = btnCorner and btnCorner.CornerRadius or UDim.new(0, 14)
 		local existing = logo:FindFirstChildOfClass("UICorner")
 		if existing then existing:Destroy() end
-		local c = Instance.new("UICorner")
-		c.CornerRadius = radius
-		c.Parent = logo
-		if style and type(style) == "table" and style.BorderColor then
-			local st = logo:FindFirstChildOfClass("UIStroke")
-			if st then st:Destroy() end
+		if btnCorner then
+			local c = Instance.new("UICorner")
+			c.CornerRadius = btnCorner.CornerRadius
+			c.Parent = logo
+		end
+		-- borda opcional
+		local st = logo:FindFirstChildOfClass("UIStroke")
+		if st then st:Destroy() end
+		local bst = btn:FindFirstChildOfClass("UIStroke")
+		if bst then bst:Destroy() end
+		if style.BorderColor then
 			local stroke = Instance.new("UIStroke")
 			stroke.Color = style.BorderColor
 			stroke.Thickness = tonumber(style.BorderThickness) or 1
 			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			stroke.Parent = logo
+			stroke.Parent = btn
+		end
+		if style.Size then
+			local sz = tonumber(style.Size) or 44
+			btn.Size = UDim2.fromOffset(sz, sz)
+		end
+		if style.Color then
+			btn.BackgroundColor3 = style.Color
+		end
+	end
+end
+
+function DivLib:SetButtonStyle(style)
+	style = style or {}
+	if self._toggleBtn then
+		local btn = self._toggleBtn
+		if style.Size then
+			local sz = tonumber(style.Size) or 44
+			btn.Size = UDim2.fromOffset(sz, sz)
+		end
+		if style.Color then
+			btn.BackgroundColor3 = style.Color
+		end
+		if style.Corner ~= nil then
+			local existingBtn = btn:FindFirstChildOfClass("UICorner")
+			if existingBtn then existingBtn:Destroy() end
+			local corner = style.Corner
+			if corner == "round" or corner == "circle" or corner == true then
+				addCorner(btn, UDim.new(0.5, 0))
+			elseif typeof(corner) == "UDim" then
+				addCorner(btn, corner)
+			elseif tonumber(corner) and tonumber(corner) > 0 then
+				addCorner(btn, tonumber(corner))
+			end
+			if self._toggleLogo then
+				local logo = self._toggleLogo
+				local lc = logo:FindFirstChildOfClass("UICorner")
+				if lc then lc:Destroy() end
+				local bc = btn:FindFirstChildOfClass("UICorner")
+				if bc then
+					local c = Instance.new("UICorner")
+					c.CornerRadius = bc.CornerRadius
+					c.Parent = logo
+				end
+			end
+		end
+		local bst = btn:FindFirstChildOfClass("UIStroke")
+		if bst then bst:Destroy() end
+		if style.BorderColor then
+			local stroke = Instance.new("UIStroke")
+			stroke.Color = style.BorderColor
+			stroke.Thickness = tonumber(style.BorderThickness) or 1
+			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			stroke.Parent = btn
 		end
 	end
 end
@@ -4390,23 +4509,14 @@ function Tab:AddPlayerDropdown(name, config)
 		local function px(n) return math.max(1, math.floor(n * k + 0.5)) end
 		local list = buildPlayerList()
 
-		local origin = overlay.AbsolutePosition
-		local bp = btn.AbsolutePosition
-		local bs = btn.AbsoluteSize
 		local itemH = px(48)
 		local pad = px(8)
 		local gap = px(4)
 		local menuW = px(config.MenuWidth or 220)
-		local visible = math.min(#list, maxVisible)
-		if visible < 1 then visible = 1 end
+		local visible = math.min(math.max(#list, 1), maxVisible)
 		local menuH = visible * itemH + pad * 2 + math.max(0, visible - 1) * gap
-		menuH = math.min(menuH, overlay.AbsoluteSize.Y - px(16))
-		local x = bp.X - origin.X + bs.X - menuW
-		x = math.max(px(4), math.min(x, overlay.AbsoluteSize.X - menuW - px(4)))
-		local y = bp.Y - origin.Y + bs.Y + px(6)
-		if bp.Y + bs.Y + px(6) + menuH > origin.Y + overlay.AbsoluteSize.Y - px(8) then
-			y = bp.Y - origin.Y - menuH - px(6)
-		end
+		local x, y
+		x, y, menuH, menuW = placePopupInWindow(winRef, btn, menuW, menuH, px(6))
 
 		local catcher = new("TextButton", {
 			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1,
