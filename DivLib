@@ -931,10 +931,10 @@ local THEMES = {
 		Track = Color3.fromRGB(80, 22, 28), Edge = Color3.fromRGB(120, 35, 45),
 		Highlight = WHITE, GradA = Color3.fromRGB(255, 50, 65), GradB = Color3.fromRGB(160, 15, 25),
 	},
-	-- Visual idêntico ao Divine Hub V3 (preto + verde neon)
+	-- Visual idêntico ao Divine Hub V3 TRUE (preto + verde neon)
 	["Verde (Clássico)"] = {
 		Panel = Color3.fromRGB(0, 0, 0), PanelT = 0.25,
-		Surface = Color3.fromRGB(0, 0, 0), SurfaceT = 0.30,
+		Surface = Color3.fromRGB(0, 0, 0), SurfaceT = 0.20,
 		Ink = Color3.fromRGB(255, 255, 255), Muted = Color3.fromRGB(160, 160, 160),
 		Accent = Color3.fromRGB(0, 255, 0), AccentLight = Color3.fromRGB(0, 200, 0),
 		Track = Color3.fromRGB(40, 40, 40), Edge = Color3.fromRGB(0, 255, 0),
@@ -942,9 +942,51 @@ local THEMES = {
 	},
 }
 
+-- Layout EXATO do Divine Hub V3 (quando tema = Verde (Clássico))
+local DIVINE = {
+	Width = 460,
+	Height = 310,
+	Corner = 10,
+	Transparency = 0.25,
+	StrokeThickness = 2,
+	StrokeSpeed = 0.8,
+	HeaderH = 40,
+	HeaderPad = 10,
+	LogoSize = 32,
+	LogoCorner = 8,
+	LogoStroke = 1.5,
+	TitleSize = 14,
+	VersionSize = 9,
+	SidebarW = 120,
+	SidebarX = 10,
+	SidebarY = 52,
+	SidebarT = 0.30,
+	SidebarCorner = 8,
+	ContentX = 136,
+	ContentPad = 10,
+	TabH = 32,
+	TabCorner = 6,
+	RowCorner = 7,
+	RowT = 0.20,
+	RowStrokeT = 0.90,
+	SectionSize = 10,
+	IconBtn = 28,
+	IconBtnCorner = 6,
+	Green = Color3.fromRGB(0, 255, 0),
+	GreenDark = Color3.fromRGB(0, 100, 0),
+	Black = Color3.fromRGB(0, 0, 0),
+	White = Color3.fromRGB(255, 255, 255),
+	Gray = Color3.fromRGB(160, 160, 160),
+	TextGray = Color3.fromRGB(230, 230, 230),
+}
+
+local function isDivine()
+	return DivLib.ThemeName == "Verde (Clássico)"
+end
+
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.2.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.3.0",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
 	_firstOpen = true,
@@ -1539,6 +1581,38 @@ function DivLib:SetTheme(name)
 	if not THEMES[name] then return log("tema inexistente: " .. tostring(name)) end
 	self.ThemeName = name
 	applyTheme()
+	-- reaplica layout Divine quando o tema muda
+	local win = self._currentWindow
+	if win then
+		local divine = isDivine()
+		if win._mainStroke then
+			win._mainStroke.Thickness = divine and DIVINE.StrokeThickness or 1
+			win._mainStroke.Color = divine and DIVINE.Green or Theme.Edge
+			win._mainStroke.Transparency = divine and 0 or 0.55
+		end
+		if win._mainStrokeGrad then
+			win._mainStrokeGrad.Enabled = divine
+		end
+		if win._sheen then
+			win._sheen.Visible = not divine
+		end
+		if win._topLine then
+			win._topLine.Visible = not divine
+		end
+		if win._versionLabel then
+			win._versionLabel.Visible = divine
+		end
+		-- redimensiona para o tamanho do Divine Hub
+		if divine and not win._expanded then
+			win._winW, win._winH = DIVINE.Width, DIVINE.Height
+			win._curW, win._curH = DIVINE.Width, DIVINE.Height
+			tw(win._root, SIZE_INFO, { Size = UDim2.fromOffset(DIVINE.Width, DIVINE.Height) })
+		end
+		if self._refreshTitle then self._refreshTitle() end
+		if self._applyLogoStyle then self._applyLogoStyle() end
+		win:_refreshNav()
+		if win._currentIndex then win:_moveIndicator(win._currentIndex) end
+	end
 end
 
 function DivLib:SetLanguage(name)
@@ -1784,39 +1858,51 @@ Tab.__index = Tab
 
 local function makeRow(tab, titleKey, descKey, rightW)
 	local hasDesc = descKey and tostring(descKey) ~= ""
-	local rowH = hasDesc and 52 or 42
+	local divine = isDivine()
+	local rowH = divine and (hasDesc and 44 or 34) or (hasDesc and 52 or 42)
 	local row = new("Frame", {
 		LayoutOrder = tab:_nextOrder(),
-		Size = UDim2.new(1, -6, 0, rowH),
-		BackgroundTransparency = 0.12,
+		Size = UDim2.new(1, divine and -4 or -6, 0, rowH),
+		BackgroundTransparency = divine and DIVINE.RowT or 0.12,
 		Parent = tab._list,
 	})
 	paint(row, "BackgroundColor3", "Surface")
-	addCorner(row, UDim.new(0.5, 0))
+	-- Divine Hub: corner 7 | Modern: pílula
+	if divine then
+		addCorner(row, DIVINE.RowCorner)
+	else
+		addCorner(row, UDim.new(0.5, 0))
+	end
 
 	local hover = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BackgroundTransparency = 1, Parent = row })
-	addCorner(hover, UDim.new(0.5, 0))
+	addCorner(hover, divine and DIVINE.RowCorner or UDim.new(0.5, 0))
 	paint(hover, "BackgroundColor3", "Highlight")
 
 	local title = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(18, hasDesc and 6 or 0),
-		Size = UDim2.new(1, -(rightW + 30), 0, hasDesc and 18 or rowH),
-		Font = Enum.Font.GothamBold, TextSize = 12,
+		Position = UDim2.fromOffset(divine and 10 or 18, hasDesc and (divine and 4 or 6) or 0),
+		Size = UDim2.new(1, -(rightW + (divine and 20 or 30)), 0, hasDesc and (divine and 14 or 18) or rowH),
+		Font = Enum.Font.GothamBold, TextSize = divine and 10 or 12,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
 	})
-	paint(title, "TextColor3", "Ink")
+	if divine then
+		bind(function(instant)
+			tw(title, FAST, { TextColor3 = DIVINE.TextGray }, instant)
+		end)
+	else
+		paint(title, "TextColor3", "Ink")
+	end
 	L(title, titleKey)
 
 	local descLabel
 	if hasDesc then
 		descLabel = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(18, 26),
-			Size = UDim2.new(1, -(rightW + 30), 0, 16),
-			Font = Enum.Font.Gotham, TextSize = 10,
+			Position = UDim2.fromOffset(divine and 10 or 18, divine and 20 or 26),
+			Size = UDim2.new(1, -(rightW + (divine and 20 or 30)), 0, divine and 12 or 16),
+			Font = Enum.Font.Gotham, TextSize = divine and 8 or 10,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd, Parent = row,
 		})
@@ -1825,15 +1911,20 @@ local function makeRow(tab, titleKey, descKey, rightW)
 	end
 
 	on(row, "MouseEnter", function()
-		tw(hover, FAST, { BackgroundTransparency = 0.8 })
+		tw(hover, FAST, { BackgroundTransparency = divine and 0.85 or 0.8 })
 	end)
 	on(row, "MouseLeave", function()
 		tw(hover, FAST, { BackgroundTransparency = 1 })
 	end)
 
 	table.insert(tab._items, { frame = row, text = titleKey })
-	local edge = addStroke(row, "Edge", 1, 0.55)
-	new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
+	if divine then
+		-- stroke verde quase transparente como no Divine Hub
+		local edge = addStroke(row, "Edge", 1, DIVINE.RowStrokeT)
+	else
+		local edge = addStroke(row, "Edge", 1, 0.55)
+		new("UIGradient", { Transparency = EDGE_SEQ, Rotation = 90, Parent = edge })
+	end
 	return row, title, descLabel
 end
 
@@ -1886,15 +1977,23 @@ function Tab:AddSearch()
 end
 
 function Tab:AddSection(name)
+	local divine = isDivine()
 	local label = new("TextLabel", {
-		LayoutOrder = self:_nextOrder(), Size = UDim2.new(1, -6, 0, 24),
-		BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 10,
+		LayoutOrder = self:_nextOrder(), Size = UDim2.new(1, divine and -4 or -6, 0, divine and 20 or 24),
+		BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = DIVINE.SectionSize,
 		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom,
 		Parent = self._list,
 	})
-	paint(label, "TextColor3", "Muted")
+	if divine then
+		-- Divine Hub: seções em verde neon
+		bind(function(instant)
+			tw(label, FAST, { TextColor3 = DIVINE.Green }, instant)
+		end)
+	else
+		paint(label, "TextColor3", "Muted")
+	end
 	L(label, name, function(s) return string.upper(s) end)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingBottom = UDim.new(0, 3), Parent = label })
+	new("UIPadding", { PaddingLeft = UDim.new(0, divine and 4 or 12), PaddingBottom = UDim.new(0, 3), Parent = label })
 	table.insert(self._items, { frame = label })
 	return label
 end
@@ -2747,8 +2846,9 @@ function Window:_closePopupNow()
 end
 
 function Window:_buildPage(name)
+	local cx = isDivine() and DIVINE.ContentX or 124
 	local page = new("CanvasGroup", {
-		Position = UDim2.fromOffset(124, 46), Size = UDim2.new(1, -132, 1, -54),
+		Position = UDim2.fromOffset(cx, 52), Size = UDim2.new(1, -(cx + 10), 1, -62),
 		BackgroundTransparency = 1, Visible = false, ZIndex = 4, Parent = self._body,
 	})
 	local title = new("TextLabel", {
@@ -2815,37 +2915,72 @@ function Window:AddTab(config)
 	local index = #self._tabs + 1
 	local name = config.Title or ("Tab" .. index)
 	local win = self
+	local divine = isDivine()
+	local tabH = divine and DIVINE.TabH or 34
 
 	local btn = new("TextButton", {
-		LayoutOrder = index, Size = UDim2.new(1, 0, 0, 34),
-		BackgroundColor3 = WHITE, BackgroundTransparency = 1, AutoButtonColor = false,
-		Font = Enum.Font.GothamMedium, TextSize = 12,
+		LayoutOrder = index, Size = UDim2.new(1, 0, 0, tabH),
+		BackgroundColor3 = divine and DIVINE.Black or WHITE,
+		BackgroundTransparency = divine and 0.4 or 1, AutoButtonColor = false,
+		Font = Enum.Font.GothamMedium, TextSize = divine and 9 or 12,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = 5, ClipsDescendants = true,
 		Parent = self._navHolder,
 	})
-	addCorner(btn, 8)
-	new("UIPadding", { PaddingLeft = UDim.new(0, 12), Parent = btn })
+	addCorner(btn, divine and DIVINE.TabCorner or 8)
+	new("UIPadding", { PaddingLeft = UDim.new(0, divine and 7 or 12), Parent = btn })
+	-- ícone opcional (Divine Hub tem ícone 18px)
+	if config.Icon then
+		local ic = new("ImageLabel", {
+			Position = UDim2.fromOffset(divine and 7 or 4, divine and 7 or 8),
+			Size = UDim2.fromOffset(divine and 18 or 16, divine and 18 or 16),
+			BackgroundTransparency = 1, Image = tostring(config.Icon),
+			ImageColor3 = DIVINE.White, ZIndex = 12, Parent = btn,
+		})
+		if divine then
+			new("UIPadding", { PaddingLeft = UDim.new(0, 32), Parent = btn })
+		end
+	end
 	L(btn, name)
-	paint(btn, "BackgroundColor3", "Highlight")
+	if not divine then paint(btn, "BackgroundColor3", "Highlight") end
 	juice(btn, 1.03, 0.95)
 	ripple(btn)
 
 	local function refresh()
 		local on_ = (win._currentIndex == index) and not win._configOpen
-		-- No escuro/vermelho, texto ativo fica Ink (claro); no claro fica Surface
-		local activeColor = (DivLib.ThemeName == "Claro") and Theme.Surface or Theme.Ink
-		tw(btn, FAST, {
-			TextColor3 = on_ and activeColor or Theme.Muted,
-			BackgroundTransparency = on_ and 0.85 or 1,
-		})
+		if isDivine() then
+			-- Divine Hub: selecionado = GreenDark T=0.1 texto branco | idle = preto T=0.4 texto gray
+			tw(btn, FAST, {
+				BackgroundColor3 = on_ and DIVINE.GreenDark or DIVINE.Black,
+				BackgroundTransparency = on_ and 0.1 or 0.4,
+				TextColor3 = on_ and DIVINE.White or DIVINE.Gray,
+			})
+		else
+			local activeColor = (DivLib.ThemeName == "Claro") and Theme.Surface or Theme.Ink
+			tw(btn, FAST, {
+				TextColor3 = on_ and activeColor or Theme.Muted,
+				BackgroundTransparency = on_ and 0.85 or 1,
+			})
+		end
 	end
 	bind(function() refresh() end)
 
 	on(btn, "MouseEnter", function()
-		if win._currentIndex ~= index then tw(btn, FAST, { BackgroundTransparency = 0.82 }) end
+		if win._currentIndex ~= index then
+			if isDivine() then
+				tw(btn, FAST, { BackgroundTransparency = 0.25 })
+			else
+				tw(btn, FAST, { BackgroundTransparency = 0.82 })
+			end
+		end
 	end)
 	on(btn, "MouseLeave", function()
-		if win._currentIndex ~= index then tw(btn, FAST, { BackgroundTransparency = 1 }) end
+		if win._currentIndex ~= index then
+			if isDivine() then
+				tw(btn, FAST, { BackgroundTransparency = 0.4 })
+			else
+				tw(btn, FAST, { BackgroundTransparency = 1 })
+			end
+		end
 	end)
 
 	local tab = self:_buildPage(name)
@@ -2859,10 +2994,14 @@ function Window:AddTab(config)
 end
 
 function Window:_moveIndicator(index)
-	-- Perfil ~60px; indicator começa em 64
+	local divine = isDivine()
+	local tabH = divine and DIVINE.TabH or 34
+	local startY = divine and 4 or 64
+	local gap = divine and 4 or 0
 	tw(self._indicator, SPRING, {
-		Position = UDim2.new(0, 6, 0, 64 + (index - 1) * 34),
-		BackgroundTransparency = 0.12,
+		Position = UDim2.new(0, divine and 0 or 6, 0, startY + (index - 1) * (tabH + gap)),
+		Size = UDim2.new(1, divine and 0 or -12, 0, tabH),
+		BackgroundTransparency = divine and 1 or 0.12, -- Divine pinta o botão em si
 	})
 end
 
@@ -2881,11 +3020,12 @@ function Window:_showPage(page)
 	page.GroupTransparency = 1
 	local targetPos, targetSize
 	if self._configOpen then
-		targetPos = UDim2.fromOffset(14, 46)
-		targetSize = UDim2.new(1, -28, 1, -54)
+		targetPos = UDim2.fromOffset(14, 52)
+		targetSize = UDim2.new(1, -28, 1, -62)
 	else
-		targetPos = UDim2.fromOffset(124, 46)
-		targetSize = UDim2.new(1, -132, 1, -54)
+		local cx = isDivine() and DIVINE.ContentX or 124
+		targetPos = UDim2.fromOffset(cx, 52)
+		targetSize = UDim2.new(1, -(cx + 10), 1, -62)
 	end
 	page.Size = targetSize
 	page.Position = targetPos + UDim2.fromOffset(16, 0)
@@ -3106,8 +3246,17 @@ function DivLib:CreateWindow(config)
 	local ok = pcall(function() gui.Parent = guiParent end)
 	if not ok or not gui.Parent then gui.Parent = playerGui end
 
-	local winW = (config.Size and config.Size.X.Offset) or 500
-	local winH = (config.Size and config.Size.Y.Offset) or 340
+	-- Tema inicial: se config.Theme for Verde, já entra no modo Divine
+	if config.Theme then
+		DivLib.ThemeName = tostring(config.Theme)
+		Theme = resolveTheme()
+	end
+	local divine = isDivine()
+
+	-- Divine Hub: 460×310 | Moderno: 500×340 (ou Size custom)
+	local winW = (config.Size and config.Size.X.Offset) or (divine and DIVINE.Width or 500)
+	local winH = (config.Size and config.Size.Y.Offset) or (divine and DIVINE.Height or 340)
+	local bodyCorner = divine and DIVINE.Corner or 22
 
 	local root = new("Frame", {
 		Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5),
@@ -3116,34 +3265,67 @@ function DivLib:CreateWindow(config)
 	})
 	local uiScale = new("UIScale", { Parent = root })
 
-	new("ImageLabel", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10),
-		Size = UDim2.new(1, 56, 1, 56), BackgroundTransparency = 1,
-		Image = "rbxassetid://6014261993", ImageColor3 = Color3.new(0, 0, 0),
-		ImageTransparency = 0.5, ScaleType = Enum.ScaleType.Slice,
-		SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = 1, Parent = root,
-	})
+	-- sombra só no modo moderno (Divine Hub não tem shadow slice)
+	local shadow
+	if not divine then
+		shadow = new("ImageLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 10),
+			Size = UDim2.new(1, 56, 1, 56), BackgroundTransparency = 1,
+			Image = "rbxassetid://6014261993", ImageColor3 = Color3.new(0, 0, 0),
+			ImageTransparency = 0.5, ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = Rect.new(49, 49, 450, 450), ZIndex = 1, Parent = root,
+		})
+	end
 
 	local body = new("CanvasGroup", {
 		Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1, ZIndex = 2, Parent = root,
 	})
-	addCorner(body, 22)
+	addCorner(body, bodyCorner)
 	local popScale = new("UIScale", { Parent = body })
 
 	local fill = new("Frame", { Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = body })
 	bind(function(instant) tw(fill, FAST, { BackgroundColor3 = Theme.Panel, BackgroundTransparency = Theme.PanelT }, instant) end)
-	addGloss(body, 22, 2)
+	if not divine then
+		addGloss(body, bodyCorner, 2)
+	end
+
+	-- Stroke principal: Divine = verde/preto/verde animado (idêntico ao original)
+	local mainStroke = Instance.new("UIStroke")
+	mainStroke.Name = "AnimatedStroke"
+	mainStroke.Thickness = divine and DIVINE.StrokeThickness or 1
+	mainStroke.Color = divine and DIVINE.Green or Theme.Edge
+	mainStroke.Transparency = 0
+	mainStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	mainStroke.Parent = body
+	local mainStrokeGrad = Instance.new("UIGradient")
+	mainStrokeGrad.Name = "GreenBlackGreen"
+	mainStrokeGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, DIVINE.Green),
+		ColorSequenceKeypoint.new(0.25, DIVINE.Green),
+		ColorSequenceKeypoint.new(0.5, DIVINE.Black),
+		ColorSequenceKeypoint.new(0.75, DIVINE.Green),
+		ColorSequenceKeypoint.new(1, DIVINE.Green),
+	})
+	mainStrokeGrad.Rotation = 0
+	mainStrokeGrad.Parent = mainStroke
+	mainStrokeGrad.Enabled = divine
+	if not divine then
+		mainStroke.Transparency = 0.55
+		paint(mainStroke, "Color", "Edge")
+	end
 
 	local sheen = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(-0.3, 0.5),
 		Size = UDim2.fromScale(0.22, 1.8), Rotation = 18,
 		BackgroundColor3 = WHITE, ZIndex = 3, Parent = body,
+		Visible = not divine, -- Divine Hub não tem sheen
 	})
-	-- sheen bem sutil para não tapar o conteúdo
 	new("UIGradient", { Transparency = NumberSequence.new({ NSK(0, 1), NSK(0.5, 0.92), NSK(1, 1) }), Parent = sheen })
-	addRim(root, 22, 6, true)
+	if not divine then
+		addRim(root, bodyCorner, 6, true)
+	end
 
 	local overlay = new("Frame", { Name = "Overlay", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = gui })
 
@@ -3170,13 +3352,24 @@ function DivLib:CreateWindow(config)
 		_overlay = overlay, _tabs = {}, _navButtons = {}, _scrolls = {}, _closePopup = nil,
 		_visible = true, _userScale = 1, _winW = winW, _winH = winH, _curW = winW, _curH = winH,
 		_config = config, _configOpen = false, _expanded = false,
+		_fill = fill, _mainStroke = mainStroke, _mainStrokeGrad = mainStrokeGrad,
+		_sheen = sheen, _shadow = shadow, _bodyCorner = bodyCorner,
 	}, Window)
+	DivLib._currentWindow = win
+
+	-- Animação do stroke verde/preto (Divine Hub MainStrokeSpeed = 0.8)
+	track(RunService.RenderStepped:Connect(function()
+		if not gui.Parent then return end
+		if isDivine() and mainStrokeGrad and mainStrokeGrad.Enabled then
+			mainStrokeGrad.Rotation = (mainStrokeGrad.Rotation + DIVINE.StrokeSpeed) % 360
+		end
+	end))
 
 	task.spawn(function()
 		while gui.Parent do
 			task.wait(math.random(50, 90) / 10)
 			if not gui.Parent then break end
-			if win._visible and DivLib.Animations then
+			if win._visible and DivLib.Animations and sheen.Visible then
 				sheen.Position = UDim2.fromScale(-0.3, 0.5)
 				tw(sheen, TweenInfo.new(1.8, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { Position = UDim2.fromScale(1.3, 0.5) })
 			end
@@ -3208,8 +3401,12 @@ function DivLib:CreateWindow(config)
 		end
 	end))
 
+	-- Header: Divine = 40px pad 10 | Moderno = 44px full width
+	local headerH = divine and DIVINE.HeaderH or 44
 	local titleBar = new("TextButton", {
-		Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1,
+		Position = divine and UDim2.fromOffset(DIVINE.HeaderPad, 6) or UDim2.fromOffset(0, 0),
+		Size = divine and UDim2.new(1, -20, 0, headerH) or UDim2.new(1, 0, 0, headerH),
+		BackgroundTransparency = 1,
 		AutoButtonColor = false, Text = "", ZIndex = 4, Parent = body,
 	})
 	win._titleBar = titleBar
@@ -3223,17 +3420,19 @@ function DivLib:CreateWindow(config)
 			tw(body, SPRING, { Position = UDim2.fromScale(0.5, 0.5) })
 		end)
 
-	-- Logo do script (opcional) — tamanho, canto e borda configuráveis
-	local logoSize = tonumber(config.LogoSize) or 28
+	-- Logo: Divine = 32×32 corner 8 stroke verde 1.5 | Moderno configurável
+	local logoSize = tonumber(config.LogoSize) or (divine and DIVINE.LogoSize or 28)
 	local logoCorner = config.LogoCorner
-	if logoCorner == nil then logoCorner = 8 end -- número em px, ou UDim, ou "round"/"circle"
-	local logoBorderColor = config.LogoBorderColor -- Color3 ou nil
-	local logoBorderThickness = tonumber(config.LogoBorderThickness) or 1
+	if logoCorner == nil then logoCorner = divine and DIVINE.LogoCorner or 8 end
+	local logoBorderColor = config.LogoBorderColor or (divine and DIVINE.Green or nil)
+	local logoBorderThickness = tonumber(config.LogoBorderThickness) or (divine and DIVINE.LogoStroke or 1)
 
 	local logoImg = new("ImageLabel", {
-		Position = UDim2.fromOffset(14, math.floor((44 - logoSize) / 2)),
+		Position = UDim2.fromOffset(divine and 0 or 14, divine and 4 or math.floor((headerH - logoSize) / 2)),
 		Size = UDim2.fromOffset(logoSize, logoSize),
-		BackgroundTransparency = 1, Image = tostring(config.Logo or DivLib.Logo or ""),
+		BackgroundColor3 = DIVINE.Black,
+		BackgroundTransparency = divine and 0.1 or 1,
+		Image = tostring(config.Logo or DivLib.Logo or ""),
 		ScaleType = Enum.ScaleType.Crop, ZIndex = 5, Parent = titleBar,
 		Visible = (config.Logo or DivLib.Logo) ~= nil and (config.Logo or DivLib.Logo) ~= "",
 	})
@@ -3246,9 +3445,16 @@ function DivLib:CreateWindow(config)
 	}
 	local function applyLogoStyle()
 		local cfg = DivLib._logoCfg or {}
-		local sz = tonumber(cfg.Size) or 28
+		local sz = tonumber(cfg.Size) or (isDivine() and DIVINE.LogoSize or 28)
 		logoImg.Size = UDim2.fromOffset(sz, sz)
-		logoImg.Position = UDim2.fromOffset(14, math.floor((44 - sz) / 2))
+		if isDivine() then
+			logoImg.Position = UDim2.fromOffset(0, 4)
+			logoImg.BackgroundTransparency = 0.1
+			logoImg.BackgroundColor3 = DIVINE.Black
+		else
+			logoImg.Position = UDim2.fromOffset(14, math.floor((headerH - sz) / 2))
+			logoImg.BackgroundTransparency = 1
+		end
 		local existing = logoImg:FindFirstChildOfClass("UICorner")
 		if existing then existing:Destroy() end
 		local corner = cfg.Corner
@@ -3261,10 +3467,11 @@ function DivLib:CreateWindow(config)
 		end
 		local st = logoImg:FindFirstChildOfClass("UIStroke")
 		if st then st:Destroy() end
-		if cfg.BorderColor then
+		local bc = cfg.BorderColor or (isDivine() and DIVINE.Green or nil)
+		if bc then
 			local stroke = Instance.new("UIStroke")
-			stroke.Color = cfg.BorderColor
-			stroke.Thickness = tonumber(cfg.BorderThickness) or 1
+			stroke.Color = bc
+			stroke.Thickness = tonumber(cfg.BorderThickness) or (isDivine() and DIVINE.LogoStroke or 1)
 			stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 			stroke.Parent = logoImg
 		end
@@ -3273,41 +3480,83 @@ function DivLib:CreateWindow(config)
 	DivLib._applyLogoStyle = applyLogoStyle
 	if config.Logo then DivLib.Logo = config.Logo end
 
+	-- Título: Divine = nome 14px + versão verde 9px embaixo | Moderno = rich text lado a lado
 	local titleLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(((config.Logo or DivLib.Logo) and (logoSize + 20)) or 18, 0),
-		Size = UDim2.new(1, -200, 1, 0), Font = Enum.Font.GothamBold, TextSize = 15,
+		Position = UDim2.fromOffset(divine and 40 or (((config.Logo or DivLib.Logo) and (logoSize + 20)) or 18), divine and 2 or 0),
+		Size = divine and UDim2.new(1, -180, 0, 20) or UDim2.new(1, -200, 1, 0),
+		Font = Enum.Font.GothamBold, TextSize = divine and DIVINE.TitleSize or 15,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-		RichText = true, ZIndex = 5, Parent = titleBar,
+		RichText = not divine, ZIndex = 5, Parent = titleBar,
 	})
 	paint(titleLabel, "TextColor3", "Ink")
-	DivLib._titleCfg = { title = config.Title or "God", sub = config.SubTitle or "Lib" }
+
+	local versionLabel = new("TextLabel", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(40, 20),
+		Size = UDim2.new(1, -180, 0, 14),
+		Font = Enum.Font.GothamMedium, TextSize = DIVINE.VersionSize,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 5, Parent = titleBar,
+		Visible = divine,
+	})
+	paint(versionLabel, "TextColor3", "Accent")
+	win._versionLabel = versionLabel
+
+	DivLib._titleCfg = { title = config.Title or "Divine Hub", sub = config.SubTitle or config.Version or "V3.1 TRUE" }
 	local function refreshTitle()
 		local c = DivLib._titleCfg
-		titleLabel.Text = ('<b>%s</b>  <font color="#7A8194">%s</font>'):format(c.title, c.sub)
 		local hasLogo = DivLib.Logo ~= nil and DivLib.Logo ~= ""
 		logoImg.Visible = hasLogo
-		local sz = (DivLib._logoCfg and DivLib._logoCfg.Size) or 28
-		titleLabel.Position = UDim2.fromOffset(hasLogo and (sz + 20) or 18, 0)
+		if isDivine() then
+			titleLabel.RichText = false
+			titleLabel.Text = c.title
+			titleLabel.TextSize = DIVINE.TitleSize
+			titleLabel.Position = UDim2.fromOffset(hasLogo and 40 or 0, 2)
+			titleLabel.Size = UDim2.new(1, -180, 0, 20)
+			versionLabel.Visible = true
+			versionLabel.Text = c.sub
+			versionLabel.TextColor3 = DIVINE.Green
+		else
+			titleLabel.RichText = true
+			titleLabel.Text = ('<b>%s</b>  <font color="#7A8194">%s</font>'):format(c.title, c.sub)
+			titleLabel.TextSize = 15
+			local sz = (DivLib._logoCfg and DivLib._logoCfg.Size) or 28
+			titleLabel.Position = UDim2.fromOffset(hasLogo and (sz + 20) or 18, 0)
+			titleLabel.Size = UDim2.new(1, -200, 1, 0)
+			versionLabel.Visible = false
+		end
 	end
 	DivLib._refreshTitle = refreshTitle
 	refreshTitle()
 
-	-- Linha horizontal sob o título (topo)
+	-- Linha horizontal sob o título (só moderno)
 	local topLine = new("Frame", {
 		Position = UDim2.fromOffset(14, 44), Size = UDim2.new(1, -28, 0, 1),
 		BackgroundColor3 = WHITE, BackgroundTransparency = 0.55, ZIndex = 4, Parent = body,
+		Visible = not divine,
 	})
+	win._topLine = topLine
 
 	local function squareButton(rightOffset, onClick)
+		local btnSz = divine and DIVINE.IconBtn or 26
 		local b = new("TextButton", {
 			AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, rightOffset, 0.5, 0),
-			Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 0.3,
+			Size = UDim2.fromOffset(btnSz, btnSz),
+			BackgroundColor3 = DIVINE.Black,
+			BackgroundTransparency = divine and 0.2 or 0.3,
 			AutoButtonColor = false, Text = "", ClipsDescendants = true, ZIndex = 6, Parent = titleBar,
 		})
-		paint(b, "BackgroundColor3", "Surface")
-		addCorner(b, 7)
-		addStroke(b, "Highlight", 1, 0.3)
+		if not divine then paint(b, "BackgroundColor3", "Surface") end
+		addCorner(b, divine and DIVINE.IconBtnCorner or 7)
+		if divine then
+			local st = Instance.new("UIStroke")
+			st.Color = DIVINE.Green
+			st.Transparency = 0.7
+			st.Thickness = 1
+			st.Parent = b
+		else
+			addStroke(b, "Highlight", 1, 0.3)
+		end
 		juice(b, 1.1, 0.88)
 		ripple(b)
 		on(b, "MouseButton1Click", function()
@@ -3349,67 +3598,92 @@ function DivLib:CreateWindow(config)
 	local settingsBtn = squareButton(-102, function() win:ToggleConfig() end)
 	drawIcon(settingsBtn, "settings", 14, 7)
 
-	-- Barrinha decorativa inclinada 45° entre botões e título (encosta no topo e na linha branca de baixo)
+	-- Barrinha decorativa 45° (só modo moderno — Divine Hub não tem)
 	local decoBar = new("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(1, -132, 0.5, 0),
 		Size = UDim2.fromOffset(2, 30),
 		Rotation = 45,
 		BackgroundTransparency = 0.35, ZIndex = 5, Parent = titleBar,
+		Visible = not divine,
 	})
 	paint(decoBar, "BackgroundColor3", "Edge")
 	addCorner(decoBar, 1)
+	win._decoBar = decoBar
 
-	-- Nav mais largo para perfil + busca
+	-- Sidebar: Divine = 120px T=0.30 corner 8 stroke verde | Moderno = 108px
+	local navW = divine and DIVINE.SidebarW or 108
 	local navPanel = new("CanvasGroup", {
-		Position = UDim2.new(0, 10, 0, 52), Size = UDim2.new(0, 108, 1, -62),
-		BackgroundTransparency = 0.15, ZIndex = 4, Parent = body,
+		Position = UDim2.new(0, divine and DIVINE.SidebarX or 10, 0, divine and DIVINE.SidebarY or 52),
+		Size = UDim2.new(0, navW, 1, -62),
+		BackgroundTransparency = divine and DIVINE.SidebarT or 0.15, ZIndex = 4, Parent = body,
 	})
 	paint(navPanel, "BackgroundColor3", "Surface")
-	addCorner(navPanel, 12)
-	addStroke(navPanel, "Highlight", 1, 0.5)
+	addCorner(navPanel, divine and DIVINE.SidebarCorner or 12)
+	if divine then
+		local ns = Instance.new("UIStroke")
+		ns.Color = DIVINE.Green
+		ns.Transparency = 0.85
+		ns.Thickness = 1
+		ns.Parent = navPanel
+	else
+		addStroke(navPanel, "Highlight", 1, 0.5)
+	end
 	win._navPanel = navPanel
 
-	-- Perfil do usuário no topo da nav
+	-- Perfil: Divine = embaixo (como Hub original) | Moderno = no topo
 	local profileBox = new("Frame", {
-		Position = UDim2.fromOffset(6, 8), Size = UDim2.new(1, -12, 0, 52),
+		Position = divine and UDim2.new(0, 4, 1, -44) or UDim2.fromOffset(6, 8),
+		Size = divine and UDim2.new(1, -8, 0, 40) or UDim2.new(1, -12, 0, 52),
 		BackgroundTransparency = 1, ZIndex = 5, Parent = navPanel,
 	})
 	local avatar = new("ImageLabel", {
-		Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(28, 28),
-		BackgroundTransparency = 0.3, Image = "", ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Parent = profileBox,
+		Position = UDim2.fromOffset(divine and 2 or 4, divine and 5 or 4),
+		Size = UDim2.fromOffset(divine and 30 or 28, divine and 30 or 28),
+		BackgroundColor3 = DIVINE.Black,
+		BackgroundTransparency = divine and 0 or 0.3, Image = "", ScaleType = Enum.ScaleType.Crop, ZIndex = 6, Parent = profileBox,
 	})
-	paint(avatar, "BackgroundColor3", "Track")
-	addCorner(avatar, 8)
-	-- Carrega avatar do jogador
+	if not divine then paint(avatar, "BackgroundColor3", "Track") end
+	addCorner(avatar, divine and UDim.new(1, 0) or 8) -- Divine: circular
+	if divine then
+		local as = Instance.new("UIStroke")
+		as.Color = DIVINE.Green
+		as.Transparency = 0.4
+		as.Parent = avatar
+	end
 	task.spawn(function()
 		local ok, content = pcall(function()
-			return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size48x48)
+			return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
 		end)
 		if ok and content then avatar.Image = content end
 	end)
 	local displayName = new("TextLabel", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 2),
-		Size = UDim2.new(1, -40, 0, 16), Font = Enum.Font.GothamBold, TextSize = 11,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(divine and 36 or 36, divine and 4 or 2),
+		Size = UDim2.new(1, -36, 0, divine and 14 or 16),
+		Font = Enum.Font.GothamBold, TextSize = divine and 9 or 11,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = player.DisplayName or player.Name, ZIndex = 6, Parent = profileBox,
 	})
 	paint(displayName, "TextColor3", "Ink")
 	local userName = new("TextLabel", {
-		BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 18),
-		Size = UDim2.new(1, -40, 0, 14), Font = Enum.Font.Gotham, TextSize = 10,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(36, divine and 18 or 18),
+		Size = UDim2.new(1, -36, 0, divine and 12 or 14),
+		Font = Enum.Font.Gotham, TextSize = divine and 8 or 10,
 		TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = "@" .. player.Name, ZIndex = 6, Parent = profileBox,
 	})
 	paint(userName, "TextColor3", "Muted")
 
-	-- Indicator da tab selecionada (único, posicionado logo abaixo do perfil)
+	-- Indicator da tab selecionada
 	local indicator = new("Frame", {
-		Position = UDim2.new(0, 6, 0, 64), Size = UDim2.new(1, -12, 0, 30),
+		Position = UDim2.new(0, 6, 0, divine and 4 or 64),
+		Size = UDim2.new(1, -12, 0, divine and DIVINE.TabH or 30),
 		BackgroundTransparency = 1, ZIndex = 4, Parent = navPanel,
 	})
 	paint(indicator, "BackgroundColor3", "Accent")
-	addCorner(indicator, 8)
+	addCorner(indicator, divine and DIVINE.TabCorner or 8)
 	local indGrad = new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, Theme.GradA or Theme.Accent),
@@ -3418,21 +3692,31 @@ function DivLib:CreateWindow(config)
 		Rotation = 90, Parent = indicator,
 	})
 	bind(function()
-		indGrad.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Theme.GradA or Theme.Accent),
-			ColorSequenceKeypoint.new(1, Theme.GradB or Theme.AccentLight),
-		})
+		if isDivine() then
+			-- Divine: fundo verde escuro sólido (sem gradiente fancy)
+			indGrad.Enabled = false
+			indicator.BackgroundColor3 = DIVINE.GreenDark
+			indicator.BackgroundTransparency = 0.1
+		else
+			indGrad.Enabled = true
+			indGrad.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Theme.GradA or Theme.Accent),
+				ColorSequenceKeypoint.new(1, Theme.GradB or Theme.AccentLight),
+			})
+		end
 	end)
 	win._indicator = indicator
 
+	-- Tabs: Divine começa no topo (perfil embaixo) | Moderno abaixo do perfil
 	local navHolder = new("Frame", {
-		Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 1, -68),
+		Position = UDim2.fromOffset(divine and 4 or 0, divine and 4 or 62),
+		Size = UDim2.new(1, divine and -8 or 0, 1, divine and -52 or -68),
 		BackgroundTransparency = 1, ZIndex = 5, Parent = navPanel,
 	})
-	new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = navHolder })
+	new("UIListLayout", { Padding = UDim.new(0, divine and 4 or 3), SortOrder = Enum.SortOrder.LayoutOrder, Parent = navHolder })
 	new("UIPadding", {
-		PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6),
-		PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = navHolder,
+		PaddingTop = UDim.new(0, divine and 0 or 4), PaddingBottom = UDim.new(0, 6),
+		PaddingLeft = UDim.new(0, divine and 0 or 6), PaddingRight = UDim.new(0, divine and 0 or 6), Parent = navHolder,
 	})
 	win._navHolder = navHolder
 
