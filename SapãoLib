@@ -2119,7 +2119,19 @@ function Tab:AddButton(name, config)
 			Size = UDim2.new(1, -4, 0, 34),
 			BackgroundColor3 = DIVINE.Black,
 			BackgroundTransparency = 0.2,
-			AutoButtonColor = false, Text = "", ZIndex = 30, Parent = self._list,
+			AutoButtonColor = false,
+			Text = title,
+			TextColor3 = DIVINE.TextGray,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Font = Enum.Font.GothamMedium,
+			TextSize = 10,
+			ZIndex = 30, Parent = self._list,
+		})
+		new("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 42),
+			Parent = btn,
 		})
 		addCorner(btn, 7)
 		local st = Instance.new("UIStroke")
@@ -2127,12 +2139,6 @@ function Tab:AddButton(name, config)
 		st.Transparency = 0.85
 		st.Thickness = 1
 		st.Parent = btn
-		local label = new("TextLabel", {
-			BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 0),
-			Size = UDim2.new(1, -46, 1, 0), Font = Enum.Font.GothamMedium, TextSize = 10,
-			TextXAlignment = Enum.TextXAlignment.Left, Text = title, ZIndex = 32, Parent = btn,
-		})
-		label.TextColor3 = DIVINE.TextGray
 		local icon = new("ImageLabel", {
 			Size = UDim2.fromOffset(18, 18), Position = UDim2.new(1, -28, 0.5, -9),
 			BackgroundTransparency = 1, Image = "rbxassetid://9728118892",
