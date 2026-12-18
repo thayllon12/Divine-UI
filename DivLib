@@ -6421,6 +6421,12 @@ function Tab:AddKeybindButton(name, config)
 	paint(keyButton, "TextColor3", "Ink")
 	addCorner(keyButton, 7)
 	local keyCode
+	if typeof(config.Default) == "EnumItem" then
+		keyCode = config.Default
+	elseif type(config.Default) == "string" and Enum.KeyCode[config.Default] then
+		keyCode = Enum.KeyCode[config.Default]
+	end
+	if keyCode then keyButton.Text = keyCode.Name end
 	local listening = false
 	local function setKey(input)
 		keyCode = input.KeyCode
@@ -6432,14 +6438,20 @@ function Tab:AddKeybindButton(name, config)
 		keyButton.Text = "Press key..."
 	end)
 	track(UserInputService.InputBegan:Connect(function(input, processed)
-		if not listening or processed then return end
-		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+		if input.UserInputType ~= Enum.UserInputType.Keyboard or input.KeyCode == Enum.KeyCode.Unknown then return end
+		if listening then
+			if processed then return end
 			listening = false
 			if input.KeyCode == Enum.KeyCode.Escape then
 				keyButton.Text = keyCode and keyCode.Name or "Unbound"
 				return
 			end
 			setKey(input)
+			return
+		end
+		if not processed and keyCode and input.KeyCode == keyCode and config.Callback then
+			local ok, err = pcall(config.Callback, keyCode)
+			if not ok then log("KeybindButton " .. tostring(name) .. ": " .. tostring(err)) end
 		end
 	end))
 	local api = {
@@ -6612,8 +6624,14 @@ function DivLib:AddPlayerList(config)
 			if item and item.Parent then item:Destroy() end
 		end
 		table.clear(generated)
+		for i = #tab._items, 1, -1 do
+			local item = tab._items[i]
+			for _, oldFrame in ipairs(generated) do
+				if item.frame == oldFrame then table.remove(tab._items, i) break end
+			end
+		end
 		local section = tab:AddSection(config.SectionTitle or "Online")
-		if section and section._frame then table.insert(generated, section._frame) end
+		if section and section.Parent then table.insert(generated, section) end
 		local list = Players:GetPlayers()
 		table.sort(list, function(a, b)
 			return string.lower(a.DisplayName) < string.lower(b.DisplayName)
