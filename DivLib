@@ -986,7 +986,7 @@ end
 
 -- ================= ESTADO =================
 local DivLib = {
-	Options = {}, Connections = {}, GuiParent = guiParent, Version = "4.4.0",
+	Options = {}, Connections = {}, GuiParent = guiParent, Version = "5.0.0",
 	Lang = "Português", ThemeName = "Claro", Animations = true,
 	GlassT = nil, Flags = {}, Icons = ICONS, Logo = nil, ButtonLogo = nil,
 	_firstOpen = true,
@@ -6064,6 +6064,611 @@ function Tab:AddSubTab(config)
 	})
 end
 
+
+
+-- ============================================================
+-- DIVLIB 5.0.0: COMPONENTES NOVOS E CORRECOES DE ROBUSTEZ
+-- Mantem os nomes e retornos da API 4.x para compatibilidade.
+-- ============================================================
+
+function Tab:AddBadge(name, config)
+	config = config or {}
+	local row = makeRow(self, config.Title or name, config.Description, 112)
+	local badge = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(config.Width or 82, 22),
+		BackgroundTransparency = 0.08,
+		Font = Enum.Font.GothamBold,
+		TextSize = config.TextSize or 10,
+		Text = tostring(config.Text or "NEW"),
+		Parent = row,
+	})
+	badge.BackgroundColor3 = config.Color or Theme.Accent
+	badge.TextColor3 = config.TextColor or WHITE
+	addCorner(badge, config.Corner or 7)
+	local stroke = addStroke(badge, "Edge", 1, 0.65)
+	local api = {
+		_frame = row,
+		Badge = badge,
+		SetText = function(_, value) badge.Text = tostring(value or "") end,
+		SetColor = function(_, color)
+			if typeof(color) == "Color3" then badge.BackgroundColor3 = color end
+		end,
+		SetVisible = function(_, visible) row.Visible = visible ~= false end,
+		Destroy = function() if row.Parent then row:Destroy() end end,
+	}
+	return api
+end
+
+function Tab:AddStatCard(name, config)
+	config = config or {}
+	local box = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, config.Height or 82),
+		BackgroundTransparency = 0.12,
+		Parent = self._list,
+	})
+	paint(box, "BackgroundColor3", "Surface")
+	addCorner(box, config.Corner or 12)
+	addStroke(box, "Edge", 1, 0.55)
+	local accent = new("Frame", {
+		Position = UDim2.fromOffset(0, 10),
+		Size = UDim2.new(0, 3, 1, -20),
+		BackgroundColor3 = config.Color or Theme.Accent,
+		Parent = box,
+	})
+	addCorner(accent, 3)
+	local title = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 10),
+		Size = UDim2.new(1, -28, 0, 16),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextSize = 11,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = tostring(config.Title or name),
+		Parent = box,
+	})
+	paint(title, "TextColor3", "Muted")
+	local value = new("TextLabel", {
+		Position = UDim2.fromOffset(14, 28),
+		Size = UDim2.new(1, -28, 0, 30),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = config.ValueSize or 22,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Text = tostring(config.Value == nil and "0" or config.Value),
+		Parent = box,
+	})
+	paint(value, "TextColor3", "Ink")
+	local detail = new("TextLabel", {
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -12, 1, -8),
+		Size = UDim2.new(0.55, 0, 0, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		Text = tostring(config.Description or ""),
+		Parent = box,
+	})
+	paint(detail, "TextColor3", "Muted")
+	table.insert(self._items, { frame = box, text = name })
+	return {
+		_frame = box,
+		SetValue = function(_, v) value.Text = tostring(v == nil and "" or v) end,
+		GetValue = function() return value.Text end,
+		SetTitle = function(_, v) title.Text = tostring(v or "") end,
+		SetDescription = function(_, v) detail.Text = tostring(v or "") end,
+		SetColor = function(_, c) if typeof(c) == "Color3" then accent.BackgroundColor3 = c end end,
+		SetVisible = function(_, v) box.Visible = v ~= false end,
+		Destroy = function() if box.Parent then box:Destroy() end end,
+	}
+end
+
+function Tab:AddSegmentedControl(name, config)
+	config = config or {}
+	local values = type(config.Values) == "table" and config.Values or { "Option 1", "Option 2" }
+	if #values == 0 then values = { "Option 1" } end
+	local selected = config.Default
+	local selectedIndex = 1
+	for i, item in ipairs(values) do
+		if item == selected then selectedIndex = i break end
+	end
+	local row = makeRow(self, config.Title or name, config.Description, 190)
+	local holder = new("Frame", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(config.Width or 176, 28),
+		BackgroundTransparency = 0.22,
+		Parent = row,
+	})
+	paint(holder, "BackgroundColor3", "Track")
+	addCorner(holder, 8)
+	local layout = new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		Padding = UDim.new(0, 2),
+		Parent = holder,
+	})
+	local buttons = {}
+	local function setValue(value, silent)
+		local found
+		for i, item in ipairs(values) do
+			if item == value then selectedIndex = i found = true break end
+		end
+		if not found then return false end
+		selected = values[selectedIndex]
+		for i, button in ipairs(buttons) do
+			local active = i == selectedIndex
+			button.BackgroundTransparency = active and 0 or 1
+			button.TextColor3 = active and WHITE or Theme.Muted
+		end
+		if not silent and config.Callback then
+			local ok, err = pcall(config.Callback, selected, selectedIndex)
+			if not ok then log("SegmentedControl " .. tostring(name) .. ": " .. tostring(err)) end
+		end
+		return true
+	end
+	for i, item in ipairs(values) do
+		local button = new("TextButton", {
+			Size = UDim2.new(1 / #values, -2, 1, -4),
+			BackgroundTransparency = 1,
+			AutoButtonColor = false,
+			Font = Enum.Font.GothamMedium,
+			TextSize = config.TextSize or 9,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = tostring(item),
+			Parent = holder,
+		})
+		paint(button, "BackgroundColor3", "Accent")
+		addCorner(button, 6)
+		button.TextColor3 = i == selectedIndex and WHITE or Theme.Muted
+		button.BackgroundTransparency = i == selectedIndex and 0 or 1
+		buttons[i] = button
+		on(button, "MouseButton1Click", function() setValue(item) end)
+	end
+	setValue(values[selectedIndex], true)
+	table.insert(self._items, { frame = row, text = config.Title or name })
+	return {
+		_frame = row,
+		SetValue = function(_, v) return setValue(v, false) end,
+		GetValue = function() return selected end,
+		GetIndex = function() return selectedIndex end,
+		SetEnabled = function(_, enabled)
+			for _, button in ipairs(buttons) do button.Active = enabled ~= false button.TextTransparency = enabled == false and 0.45 or 0 end
+		end,
+		SetVisible = function(_, v) row.Visible = v ~= false end,
+		Destroy = function() if row.Parent then row:Destroy() end end,
+	}
+end
+
+function Tab:AddEmptyState(name, config)
+	config = config or {}
+	local box = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, config.Height or 150),
+		BackgroundTransparency = 0.18,
+		Parent = self._list,
+	})
+	paint(box, "BackgroundColor3", "Surface")
+	addCorner(box, 14)
+	addStroke(box, "Edge", 1, 0.6)
+	local icon = new("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 18),
+		Size = UDim2.fromOffset(28, 28),
+		BackgroundTransparency = 1,
+		Image = ICONS[config.Icon or "inbox"] or "",
+		Parent = box,
+	})
+	local title = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 54),
+		Size = UDim2.new(1, -24, 0, 20),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 13,
+		Text = tostring(config.Title or name),
+		Parent = box,
+	})
+	paint(title, "TextColor3", "Ink")
+	local description = new("TextLabel", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 76),
+		Size = UDim2.new(1, -30, 0, 30),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.Gotham,
+		TextSize = 10,
+		TextWrapped = true,
+		Text = tostring(config.Description or ""),
+		Parent = box,
+	})
+	paint(description, "TextColor3", "Muted")
+	local action
+	if config.ActionText and config.Callback then
+		action = new("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -10),
+			Size = UDim2.fromOffset(config.ButtonWidth or 116, 26),
+			BackgroundColor3 = Theme.Accent,
+			AutoButtonColor = false,
+			Font = Enum.Font.GothamBold,
+			TextSize = 10,
+			Text = tostring(config.ActionText),
+			Parent = box,
+		})
+		paint(action, "BackgroundColor3", "Accent")
+		addCorner(action, 8)
+		on(action, "MouseButton1Click", function()
+			local ok, err = pcall(config.Callback)
+			if not ok then log("EmptyState " .. tostring(name) .. ": " .. tostring(err)) end
+		end)
+	end
+	table.insert(self._items, { frame = box, text = name })
+	return {
+		_frame = box,
+		SetTitle = function(_, v) title.Text = tostring(v or "") end,
+		SetDescription = function(_, v) description.Text = tostring(v or "") end,
+		SetVisible = function(_, v) box.Visible = v ~= false end,
+		Destroy = function() if box.Parent then box:Destroy() end end,
+	}
+end
+
+function Tab:AddTimeline(name, config)
+	config = config or {}
+	local entries = type(config.Items) == "table" and config.Items or {}
+	local box = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, math.max(48, #entries * (config.RowHeight or 48) + 12)),
+		BackgroundTransparency = 0.18,
+		Parent = self._list,
+	})
+	paint(box, "BackgroundColor3", "Surface")
+	addCorner(box, 12)
+	addStroke(box, "Edge", 1, 0.6)
+	local layout = new("UIListLayout", {
+		Padding = UDim.new(0, 2),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = box,
+	})
+	new("UIPadding", {
+		PaddingTop = UDim.new(0, 6),
+		PaddingBottom = UDim.new(0, 6),
+		PaddingLeft = UDim.new(0, 10),
+		PaddingRight = UDim.new(0, 10),
+		Parent = box,
+	})
+	local function addEntry(entry, index)
+		local line = new("Frame", {
+			LayoutOrder = index,
+			Size = UDim2.new(1, 0, 0, config.RowHeight or 48),
+			BackgroundTransparency = 1,
+			Parent = box,
+		})
+		local dot = new("Frame", {
+			Position = UDim2.fromOffset(2, 8),
+			Size = UDim2.fromOffset(9, 9),
+			BackgroundColor3 = entry.Color or Theme.Accent,
+			Parent = line,
+		})
+		addCorner(dot, UDim.new(1, 0))
+		if index < #entries then
+			local stem = new("Frame", {
+				Position = UDim2.fromOffset(6, 19),
+				Size = UDim2.fromOffset(1, (config.RowHeight or 48) - 20),
+				BackgroundColor3 = Theme.Edge,
+				BackgroundTransparency = 0.25,
+				Parent = line,
+			})
+		end
+		local heading = new("TextLabel", {
+			Position = UDim2.fromOffset(20, 2),
+			Size = UDim2.new(1, -24, 0, 17),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 11,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Text = tostring(entry.Title or ("Step " .. index)),
+			Parent = line,
+		})
+		paint(heading, "TextColor3", "Ink")
+		local detail = new("TextLabel", {
+			Position = UDim2.fromOffset(20, 20),
+			Size = UDim2.new(1, -24, 0, 20),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.Gotham,
+			TextSize = 9,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = tostring(entry.Description or entry.Time or ""),
+			Parent = line,
+		})
+		paint(detail, "TextColor3", "Muted")
+	end
+	for i, entry in ipairs(entries) do addEntry(entry, i) end
+	table.insert(self._items, { frame = box, text = name })
+	return {
+		_frame = box,
+		Refresh = function(_, newItems)
+			for _, child in ipairs(box:GetChildren()) do
+				if not child:IsA("UIListLayout") and not child:IsA("UIPadding") then child:Destroy() end
+			end
+			entries = type(newItems) == "table" and newItems or {}
+			for i, entry in ipairs(entries) do addEntry(entry, i) end
+			box.Size = UDim2.new(1, -6, 0, math.max(48, #entries * (config.RowHeight or 48) + 12))
+		end,
+		Destroy = function() if box.Parent then box:Destroy() end end,
+	}
+end
+
+function Tab:AddKeybindButton(name, config)
+	config = config or {}
+	local row = makeRow(self, config.Title or name, config.Description, 104)
+	local keyButton = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(88, 27),
+		BackgroundTransparency = 0.12,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBold,
+		TextSize = 10,
+		Text = tostring(config.Default or "Unbound"),
+		Parent = row,
+	})
+	paint(keyButton, "BackgroundColor3", "Track")
+	paint(keyButton, "TextColor3", "Ink")
+	addCorner(keyButton, 7)
+	local keyCode
+	local listening = false
+	local function setKey(input)
+		keyCode = input.KeyCode
+		keyButton.Text = keyCode.Name
+		if config.Changed then pcall(config.Changed, keyCode) end
+	end
+	on(keyButton, "MouseButton1Click", function()
+		listening = true
+		keyButton.Text = "Press key..."
+	end)
+	track(UserInputService.InputBegan:Connect(function(input, processed)
+		if not listening or processed then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode ~= Enum.KeyCode.Unknown then
+			listening = false
+			if input.KeyCode == Enum.KeyCode.Escape then
+				keyButton.Text = keyCode and keyCode.Name or "Unbound"
+				return
+			end
+			setKey(input)
+		end
+	end))
+	local api = {
+		_frame = row,
+		GetKey = function() return keyCode end,
+		SetKey = function(_, key)
+			if typeof(key) == "EnumItem" then
+				keyCode = key
+				keyButton.Text = key.Name
+				if config.Changed then pcall(config.Changed, keyCode) end
+			end
+		end,
+		SetVisible = function(_, v) row.Visible = v ~= false end,
+		Destroy = function() listening = false if row.Parent then row:Destroy() end end,
+	}
+	return api
+end
+
+-- Substituicoes robustas para componentes 4.x com casos de borda.
+function Tab:AddCarousel(name, config)
+	config = config or {}
+	local items = type(config.Items) == "table" and config.Items or {}
+	local index = math.clamp(math.floor(tonumber(config.DefaultIndex) or 1), 1, math.max(1, #items))
+	local box = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, config.Height or 80),
+		BackgroundTransparency = 0.3,
+		Parent = self._list,
+	})
+	paint(box, "BackgroundColor3", "Surface")
+	addCorner(box, 12)
+	local label = new("TextLabel", {
+		Size = UDim2.new(1, -72, 1, 0),
+		Position = UDim2.fromOffset(36, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		TextSize = 14,
+		Text = #items > 0 and tostring(items[index]) or tostring(config.EmptyText or "No items"),
+		Parent = box,
+	})
+	paint(label, "TextColor3", "Ink")
+	local function move(delta, silent)
+		if #items == 0 then return nil end
+		index = ((index - 1 + delta) % #items) + 1
+		label.Text = tostring(items[index])
+		if not silent and config.Callback then
+			local ok, err = pcall(config.Callback, index, items[index])
+			if not ok then log("Carousel " .. tostring(name) .. ": " .. tostring(err)) end
+		end
+		return items[index]
+	end
+	local prev = new("TextButton", {
+		Position = UDim2.fromOffset(4, 0),
+		Size = UDim2.new(0, 28, 1, 0),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = box,
+	})
+	drawIcon(prev, "chevron-left", 16, 3)
+	local nextButton = new("TextButton", {
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -4, 0, 0),
+		Size = UDim2.new(0, 28, 1, 0),
+		BackgroundTransparency = 1,
+		AutoButtonColor = false,
+		Text = "",
+		Parent = box,
+	})
+	drawIcon(nextButton, "chevron-right", 16, 3)
+	on(prev, "MouseButton1Click", function() move(-1) end)
+	on(nextButton, "MouseButton1Click", function() move(1) end)
+	table.insert(self._items, { frame = box, text = name })
+	return {
+		_frame = box,
+		SetIndex = function(_, i)
+			if #items == 0 then return false end
+			local target = math.floor(tonumber(i) or 1)
+			move(target - index, true)
+			if config.Callback then pcall(config.Callback, index, items[index]) end
+			return true
+		end,
+		GetIndex = function() return index end,
+		GetValue = function() return items[index] end,
+		SetItems = function(_, newItems)
+			items = type(newItems) == "table" and newItems or {}
+			index = math.clamp(index, 1, math.max(1, #items))
+			label.Text = #items > 0 and tostring(items[index]) or tostring(config.EmptyText or "No items")
+		end,
+		Destroy = function() if box.Parent then box:Destroy() end end,
+	}
+end
+
+function Tab:AddChart(name, config)
+	config = config or {}
+	local data = type(config.Data) == "table" and config.Data or {}
+	local box = new("Frame", {
+		LayoutOrder = self:_nextOrder(),
+		Size = UDim2.new(1, -6, 0, config.Height or 112),
+		BackgroundTransparency = 0.3,
+		Parent = self._list,
+	})
+	paint(box, "BackgroundColor3", "Surface")
+	addCorner(box, 12)
+	local bars = {}
+	local function render(values)
+		for _, bar in ipairs(bars) do if bar.Parent then bar:Destroy() end end
+		table.clear(bars)
+		local clean, maxValue = {}, 0
+		for _, raw in ipairs(values) do
+			local value = tonumber(raw)
+			if value and value == value and value ~= math.huge and value ~= -math.huge then
+				value = math.max(0, value)
+				table.insert(clean, value)
+				maxValue = math.max(maxValue, value)
+			end
+		end
+		if #clean == 0 then
+			local empty = new("TextLabel", {
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				Font = Enum.Font.Gotham,
+				TextSize = 11,
+				Text = tostring(config.EmptyText or "No chart data"),
+				Parent = box,
+			})
+			paint(empty, "TextColor3", "Muted")
+			table.insert(bars, empty)
+			return
+		end
+		local padding = 12
+		local usableWidth = 1
+		local barWidth = math.min(0.16, 0.8 / #clean)
+		local gap = (#clean > 1) and ((usableWidth - #clean * barWidth) / (#clean - 1)) or 0
+		for i, value in ipairs(clean) do
+			local height = maxValue > 0 and math.max(0.025, value / maxValue) or 0.025
+			local bar = new("Frame", {
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new((i - 1) * (barWidth + gap), 0, 1, -padding),
+				Size = UDim2.new(barWidth, 0, height, -padding),
+				BackgroundColor3 = Theme.Accent,
+				Parent = box,
+			})
+			paint(bar, "BackgroundColor3", "Accent")
+			addCorner(bar, 4)
+			table.insert(bars, bar)
+		end
+	end
+	render(data)
+	table.insert(self._items, { frame = box, text = name })
+	return {
+		_frame = box,
+		SetData = function(_, values)
+			data = type(values) == "table" and values or {}
+			render(data)
+		end,
+		Destroy = function() if box.Parent then box:Destroy() end end,
+	}
+end
+
+-- PlayerList 5.0: reconstrucao sem acumular linhas duplicadas em refresh.
+function DivLib:AddPlayerList(config)
+	config = config or {}
+	local win = self._currentWindow
+	if not win then return nil end
+	local tab = win:AddTab({ Title = config.Title or "Players", Icon = config.Icon or "users" })
+	local generated = {}
+	local function refresh()
+		for _, item in ipairs(generated) do
+			if item and item.Parent then item:Destroy() end
+		end
+		table.clear(generated)
+		local section = tab:AddSection(config.SectionTitle or "Online")
+		if section and section._frame then table.insert(generated, section._frame) end
+		local list = Players:GetPlayers()
+		table.sort(list, function(a, b)
+			return string.lower(a.DisplayName) < string.lower(b.DisplayName)
+		end)
+		if #list == 0 then
+			local empty = tab:AddEmptyState("No players", {
+				Title = config.EmptyTitle or "No players found",
+				Description = config.EmptyDescription or "Players will appear here when they join.",
+				Icon = "users",
+				Height = 112,
+			})
+			if empty and empty._frame then table.insert(generated, empty._frame) end
+			return
+		end
+		for _, plr in ipairs(list) do
+			local card = tab:AddCard("player_" .. tostring(plr.UserId), {
+				Title = plr.DisplayName,
+				Content = "@" .. plr.Name,
+			})
+			if card and card._frame then table.insert(generated, card._frame) end
+		end
+	end
+	refresh()
+	track(Players.PlayerAdded:Connect(function() task.defer(refresh) end))
+	track(Players.PlayerRemoving:Connect(function() task.defer(refresh) end))
+	return { Refresh = refresh, Tab = tab }
+end
+
+-- API metadata and safe utility helpers.
+function DivLib:GetComponents()
+	return {
+		"Button", "Toggle", "Slider", "Dropdown", "MultiDropdown", "Input",
+		"TextBox", "TextArea", "ColorPicker", "Keybind", "KeybindButton",
+		"Checkbox", "RadioGroup", "Stepper", "SegmentedControl", "Badge",
+		"StatCard", "ProgressBar", "Chart", "Timeline", "EmptyState",
+		"Card", "Banner", "Accordion", "Table", "CodeBlock", "Image",
+		"Icon", "LoadingIndicator", "Carousel", "Dock", "CommandPalette",
+		"ContextMenu", "BottomSheet", "ModelViewer", "SearchBar",
+	}
+end
+
+function DivLib:CreateComponent(tab, componentName, name, config)
+	if type(tab) ~= "table" or type(componentName) ~= "string" then return nil end
+	local method = tab["Add" .. componentName]
+	if type(method) ~= "function" then
+		log("Componente desconhecido: " .. componentName)
+		return nil
+	end
+	local ok, result = pcall(method, tab, name or componentName, config or {})
+	if not ok then
+		log("Falha ao criar " .. componentName .. ": " .. tostring(result))
+		return nil
+	end
+	return result
+end
 
 
 genv.DivLib = DivLib
