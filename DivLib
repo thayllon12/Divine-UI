@@ -6620,16 +6620,16 @@ function DivLib:AddPlayerList(config)
 	local tab = win:AddTab({ Title = config.Title or "Players", Icon = config.Icon or "users" })
 	local generated = {}
 	local function refresh()
-		for _, item in ipairs(generated) do
-			if item and item.Parent then item:Destroy() end
-		end
-		table.clear(generated)
 		for i = #tab._items, 1, -1 do
 			local item = tab._items[i]
 			for _, oldFrame in ipairs(generated) do
 				if item.frame == oldFrame then table.remove(tab._items, i) break end
 			end
 		end
+		for _, item in ipairs(generated) do
+			if item and item.Parent then item:Destroy() end
+		end
+		table.clear(generated)
 		local section = tab:AddSection(config.SectionTitle or "Online")
 		if section and section.Parent then table.insert(generated, section) end
 		local list = Players:GetPlayers()
